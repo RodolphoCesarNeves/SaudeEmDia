@@ -247,6 +247,105 @@ Punção aspirativa por agulha fina (PAAF) de tireoide
 Exame anatomopatológico
 Imuno-histoquímica
 ''',
+    'Exames complementares e procedimentos': '''
+Curva glicêmica (TOTG)
+Índice HOMA-IR
+Anti-tireoglobulina
+Eletroforese de proteínas
+Teste de Coombs indireto
+Hepatite A (anti-HAV IgM e IgG)
+Hepatite B (HBsAg, anti-HBs, anti-HBc)
+Hepatite C (anti-HCV)
+VDRL
+FTA-ABS
+Toxoplasmose (IgM e IgG)
+Citomegalovírus (IgM e IgG)
+Rubéola (IgM e IgG)
+Dengue (NS1, IgM e IgG)
+Chikungunya
+Zika
+Fator antinuclear (FAN)
+Anti-CCP
+Complemento C3 e C4
+Imunoglobulinas (IgA, IgE, IgG, IgM)
+Teste alérgico (Prick Test / IgE específica)
+Ultrassonografia pélvica (suprapúbica e transvaginal)
+Ultrassonografia obstétrica
+Ultrassonografia morfológica
+Ultrassonografia de mama e axilas
+Ultrassonografia de próstata (via abdominal e transretal)
+Ultrassonografia articular (ombro, joelho, tornozelo, punho, quadril)
+Ultrassonografia de partes moles
+Ultrassonografia Doppler de carótidas e vertebrais
+Ultrassonografia Doppler venoso e arterial de membros inferiores e superiores
+Ultrassonografia Doppler hepático e renal
+Radiografia de coluna cervical
+Radiografia de coluna torácica
+Radiografia de coluna lombossacra
+Radiografia de seios da face
+Radiografia de crânio
+Radiografia de abdome agudo
+Radiografia de articulações e membros
+Radiografia panorâmica odontológica
+Escanometria de membros inferiores
+Angiotomografia de aorta e vasos cerebrais
+Ressonância magnética de coluna (cervical, torácica, lombar)
+Ressonância magnética de joelho
+Ressonância magnética de ombro
+Ressonância magnética de quadril
+Ressonância magnética de abdome e pelve
+Ressonância magnética de mama
+Angiorressonância magnética
+Colangiorressonância
+Cintilografia óssea
+Cintilografia renal (DMSA / DTPA)
+Cintilografia de tireoide
+PET-CT oncológico
+Ecocardiograma transesofágico
+Ecocardiograma sob estresse
+Ergoespirometria (teste cardiopulmonar)
+Tilt test
+Cateterismo cardíaco (cineangiocoronariografia)
+Estudo eletrofisiológico
+Broncoscopia
+Nasofibrolaringoscopia
+Videolaringoscopia
+Polissonografia basal e com titulação de CPAP
+Eletroencefalograma (EEG)
+Eletroneuromiografia (ENMG)
+Potencial evocado auditivo (BERA)
+Audiometria tonal e vocal
+Imitanciometria
+Vectoeletronistagmografia
+Mapeamento de retina
+Tonometria ocular
+Campimetria visual
+Tomografia de coerência óptica (OCT)
+Topografia de córnea (ceratoscopia)
+Paquimetria ultrassônica
+Microscopia especular de córnea
+Retinografia
+Gonioscopia
+Preventivo ginecológico (Papanicolau / colpocitologia oncótica)
+Colposcopia
+Vulvoscopia
+Histeroscopia diagnóstica
+Histerossalpingografia
+Espermograma
+Urofluxometria
+Estudo urodinâmico
+Cistoscopia
+Dermatoscopia digital
+Mapeamento corporal total
+Biópsia de pele
+Biópsia de mama (core biopsy / mamotomia)
+Biópsia de próstata
+Punção aspirativa por agulha fina (PAAF) de tireoide
+Mielograma
+Biópsia de medula óssea
+Exame anatomopatológico
+Imuno-histoquímica
+''',
   };
 
   static List<String> get categories => _groups.keys.toList(growable:false);
