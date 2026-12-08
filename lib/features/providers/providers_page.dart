@@ -320,7 +320,7 @@ class _Notice extends StatelessWidget {
           'A pesquisa acima lista estabelecimentos do CNES. Para localizar médicos, '
           'use os diretórios externos desta tela. A presença de um profissional '
           'não confirma agenda, convênio aceito ou disponibilidade; confirme '
-          diretamente com o consultório e a operadora.',
+          'diretamente com o consultório e a operadora.',
           style: TextStyle(fontSize: 12),
         ),
       );
