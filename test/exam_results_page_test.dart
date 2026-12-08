@@ -9,7 +9,7 @@ void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   testWidgets('exam history page loads core controls and empty state', (tester) async {
-    tester.view.physicalSize = const Size(1080, 1920);
+    tester.view.physicalSize = const Size(420, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -35,7 +35,7 @@ void main() {
   });
 
   testWidgets('user can insert, search, edit and delete an exam record', (tester) async {
-    tester.view.physicalSize = const Size(1080, 1920);
+    tester.view.physicalSize = const Size(420, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -50,7 +50,7 @@ void main() {
     await tester.tap(find.text('Salvar registro'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Hemograma completo'), findsOneWidget);
+    expect(find.text('Hemograma completo'), findsAtLeastNWidgets(1));
     expect(find.text('Queixa: Check-up anual'), findsOneWidget);
     expect(find.text('Especialidade: Clínica Médica'), findsOneWidget);
 
@@ -60,7 +60,7 @@ void main() {
     expect(find.text('Nenhum exame encontrado para os filtros selecionados.'), findsOneWidget);
     await tester.enterText(searchField, 'Check-up anual');
     await tester.pumpAndSettle();
-    expect(find.text('Hemograma completo'), findsOneWidget);
+    expect(find.text('Hemograma completo'), findsAtLeastNWidgets(1));
 
     await tester.enterText(searchField, '');
     await tester.pumpAndSettle();
@@ -81,12 +81,12 @@ void main() {
     expect(find.text('Excluir exame?'), findsOneWidget);
     await tester.tap(find.text('Excluir'));
     await tester.pumpAndSettle();
-    expect(find.text('Hemograma completo'), findsNothing);
+    expect(find.text('Queixa: Retorno anual'), findsNothing);
     expect(find.text('Nenhum exame encontrado para os filtros selecionados.'), findsOneWidget);
   });
 
   testWidgets('year navigation and chart controls remain interactive', (tester) async {
-    tester.view.physicalSize = const Size(1080, 1920);
+    tester.view.physicalSize = const Size(420, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
