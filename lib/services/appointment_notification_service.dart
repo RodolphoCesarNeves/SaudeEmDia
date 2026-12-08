@@ -101,6 +101,8 @@ class AppointmentNotificationService {
         tz.TZDateTime.from(moment, tz.local),
         details,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        uiLocalNotificationDateInterpretation:
+            UILocalNotificationDateInterpretation.absoluteTime,
         payload: id,
       );
     }
