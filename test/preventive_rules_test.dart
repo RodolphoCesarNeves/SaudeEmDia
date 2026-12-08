@@ -51,7 +51,7 @@ void main(){
       keratoconusEye: 'Ambos', keratoconusLastReview: DateTime(now.year, now.month, 1),
     );
     final records = PreventiveRules.generate(p);
-    final next = records.firstWhere((r) => r.id.startsWith('keratoconus_'));
+    final next = records.firstWhere((r) => r.id.startsWith('keratoconus_20'));
     expect(next.dueDate, DateTime(now.year, now.month + 3, 1));
     expect(next.guidance, contains('3 meses'));
   });
