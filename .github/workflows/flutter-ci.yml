@@ -24,30 +24,19 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          import re
           candidates = [Path("android/app/build.gradle.kts"), Path("android/app/build.gradle")]
           path = next((p for p in candidates if p.exists()), None)
           if path is None:
               raise SystemExit("Android app Gradle file not found")
           source = path.read_text()
           if path.suffix == ".kts":
-              if "isCoreLibraryDesugaringEnabled" not in source:
-                  source, count = re.subn(r"(compileOptions\\s*\\{)", r"\\1\\n        isCoreLibraryDesugaringEnabled = true", source, count=1)
-                  if count != 1:
-                      raise SystemExit("compileOptions block not found in Kotlin DSL")
-              if "desugar_jdk_libs" not in source:
-                  source, count = re.subn(r"(dependencies\\s*\\{)", r'\\1\\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")', source, count=1)
-                  if count != 1:
-                      raise SystemExit("dependencies block not found in Kotlin DSL")
+              source = source.replace("compileOptions {", "compileOptions {\\n        isCoreLibraryDesugaringEnabled = true", 1)
+              source = source.replace("dependencies {", 'dependencies {\\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")', 1)
           else:
-              if "isCoreLibraryDesugaringEnabled" not in source:
-                  source, count = re.subn(r"(compileOptions\\s*\\{)", r"\\1\\n        coreLibraryDesugaringEnabled true", source, count=1)
-                  if count != 1:
-                      raise SystemExit("compileOptions block not found in Groovy DSL")
-              if "desugar_jdk_libs" not in source:
-                  source, count = re.subn(r"(dependencies\\s*\\{)", r"\\1\\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'", source, count=1)
-                  if count != 1:
-                      raise SystemExit("dependencies block not found in Groovy DSL")
+              source = source.replace("compileOptions {", "compileOptions {\\n        coreLibraryDesugaringEnabled true", 1)
+              source = source.replace("dependencies {", "dependencies {\\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'", 1)
+          if "desugar_jdk_libs" not in source or "DesugaringEnabled" not in source and "coreLibraryDesugaringEnabled" not in source:
+              raise SystemExit("Failed to configure core library desugaring")
           path.write_text(source)
           print(f"Enabled core library desugaring in {path}")
           PY
