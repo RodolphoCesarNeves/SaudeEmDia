@@ -29,6 +29,24 @@ class PreventiveRules {
           'Agende avaliação conforme sintomas, histórico ocular e orientação profissional; não há periodicidade anual universal para todos.',
           'Avaliação individual.');
       }
+      // Ectasia é alteração estrutural: não equivale automaticamente a DRC.
+      if(profile.hasRenalEctasia || profile.firstDegreeKidneyDiseaseHistory) {
+        add('renal_review','Revisão clínica da alteração/risco renal','Consulta',
+          profile.hasRenalEctasia
+            ? 'Você informou ectasia renal. Leve o laudo e exames anteriores a um clínico ou nefrologista para esclarecer causa e repercussão. Ectasia isolada não define DRC nem estabelece intervalo fixo de consultas ou exames.'
+            : 'Histórico familiar de doença renal em parente de primeiro grau pode justificar avaliação individual. O profissional decidirá se são necessários creatinina/TFG, urina, albuminúria ou ultrassom.',
+          'Ministério da Saúde — Linha de Cuidado da Doença Renal Crônica.');
+      }
+      if(profile.personalCancerHistory) {
+        add('oncology_followup','Revisar plano de seguimento oncológico','Consulta',
+          'Antecedente pessoal de câncer: ' + profile.personalCancerType + '. O seguimento depende do tipo, estágio, tratamento, tempo desde o diagnóstico e risco de recidiva. Confirme o plano com a equipe responsável; não aplicar rastreamento genérico.',
+          'Plano individual de seguimento oncológico.');
+      }
+      if(profile.firstDegreeCancerHistory) {
+        add('family_cancer_review','Avaliar histórico familiar de câncer','Consulta',
+          'Histórico familiar informado: ' + profile.familyCancerType + '. Registre parentes afetados, tipo de câncer e idade ao diagnóstico. Alguns padrões podem indicar aconselhamento genético ou rastreamento antecipado; não antecipar exames sem avaliação.',
+          'Avaliação individual de risco hereditário.');
+      }
       if(profile.highRiskSkin) {
         add('skin','Avaliação dermatológica','Consulta',
           'Incluído porque você informou fator de risco cutâneo. Confirme intervalo com dermatologista.',
