@@ -32,25 +32,25 @@ jobs:
           if path.suffix == ".kts":
               if "isCoreLibraryDesugaringEnabled" not in source:
                   if "compileOptions {" in source:
-                      source = source.replace("compileOptions {", "compileOptions {\\n        isCoreLibraryDesugaringEnabled = true", 1)
+                      source = source.replace("compileOptions {", "compileOptions {\n        isCoreLibraryDesugaringEnabled = true", 1)
                   else:
-                      source += "\\n\\nandroid {\\n    compileOptions {\\n        isCoreLibraryDesugaringEnabled = true\\n    }\\n}\\n"
+                      source += "\n\nandroid {\n    compileOptions {\n        isCoreLibraryDesugaringEnabled = true\n    }\n}\n"
               if "desugar_jdk_libs" not in source:
                   if "dependencies {" in source:
-                      source = source.replace("dependencies {", 'dependencies {\\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")', 1)
+                      source = source.replace("dependencies {", 'dependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")', 1)
                   else:
-                      source += '\\ndependencies {\\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\\n}\\n'
+                      source += '\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\n}\n'
           else:
               if "coreLibraryDesugaringEnabled" not in source:
                   if "compileOptions {" in source:
-                      source = source.replace("compileOptions {", "compileOptions {\\n        coreLibraryDesugaringEnabled true", 1)
+                      source = source.replace("compileOptions {", "compileOptions {\n        coreLibraryDesugaringEnabled true", 1)
                   else:
-                      source += "\\n\\nandroid {\\n    compileOptions {\\n        coreLibraryDesugaringEnabled true\\n    }\\n}\\n"
+                      source += "\n\nandroid {\n    compileOptions {\n        coreLibraryDesugaringEnabled true\n    }\n}\n"
               if "desugar_jdk_libs" not in source:
                   if "dependencies {" in source:
-                      source = source.replace("dependencies {", "dependencies {\\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'", 1)
+                      source = source.replace("dependencies {", "dependencies {\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'", 1)
                   else:
-                      source += "\\ndependencies {\\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'\\n}\\n"
+                      source += "\ndependencies {\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'\n}\n"
           if "desugar_jdk_libs" not in source or ("isCoreLibraryDesugaringEnabled" not in source and "coreLibraryDesugaringEnabled" not in source):
               raise SystemExit("Failed to configure core library desugaring")
           path.write_text(source)
