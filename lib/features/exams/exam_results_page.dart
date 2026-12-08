@@ -66,6 +66,7 @@ class _ExamResultsPageState extends State<ExamResultsPage> {
         final item=ExamAnalyteResult(id:existing?.id??'manual_${DateTime.now().microsecondsSinceEpoch}',name:name.text.trim(),value:value.text.trim(),unit:unit.text.trim(),referenceRange:reference.text.trim());
         setD((){if(existing==null){analytes.add(item);}else{final i=analytes.indexWhere((e)=>e.id==existing.id);if(i>=0)analytes[i]=item;}});
       }
+      await Future<void>.delayed(const Duration(milliseconds: 250));
       name.dispose();value.dispose();unit.dispose();reference.dispose();
     }
 
@@ -106,6 +107,8 @@ class _ExamResultsPageState extends State<ExamResultsPage> {
       if(old==null){records.add(item);}else{final i=records.indexWhere((r)=>r.id==old.id);if(i>=0)records[i]=item;if(old.pdfPath.isNotEmpty&&old.pdfPath!=pdfPath)await pdfService.delete(old.pdfPath);}
       await _save();
     } else if(pdfPath.isNotEmpty && pdfPath!=old?.pdfPath) {await pdfService.delete(pdfPath);}
+    // Keep dialog controllers alive until the reverse route transition has removed its fields.
+    await Future<void>.delayed(const Duration(milliseconds: 250));
     complaint.dispose();specialty.dispose();
   }
 
