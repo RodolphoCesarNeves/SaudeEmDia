@@ -86,4 +86,31 @@ void main(){
     expect(records.firstWhere((r) => r.id.startsWith('oncology_followup_')).title, contains('Mama'));
   });
 
+  test('imunossupressão agenda conferência da dose COVID-19 após 6 meses', () {
+    final now = DateTime.now();
+    final last = DateTime(now.year, now.month - 8, 10);
+    final p = PreventiveProfile(
+      birthDate: DateTime(now.year - 35, 1, 1), sex: 'Não informado',
+      hasCervix: false, hasProstate: false,
+      firstDegreeColorectalHistory: false, firstDegreeProstateHistory: false,
+      firstDegreeBreastOvarianHistory: false, highRiskSkin: false,
+      immunosuppressed: true, lastCovidVaccine: last,
+    );
+    final records = PreventiveRules.generate(p);
+    expect(records.any((r) => r.id.startsWith('covid_vaccine_due_')), isTrue);
+  });
+
+  test('vacina influenza anual não é repetida se já registrada no ano', () {
+    final now = DateTime.now();
+    final p = PreventiveProfile(
+      birthDate: DateTime(now.year - 65, 1, 1), sex: 'Não informado',
+      hasCervix: false, hasProstate: false,
+      firstDegreeColorectalHistory: false, firstDegreeProstateHistory: false,
+      firstDegreeBreastOvarianHistory: false, highRiskSkin: false,
+      lastInfluenzaVaccine: DateTime(now.year, 3, 10),
+    );
+    final records = PreventiveRules.generate(p);
+    expect(records.any((r) => r.id.startsWith('influenza_vaccine_')), isFalse);
+  });
+
 }
