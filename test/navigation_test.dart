@@ -5,7 +5,8 @@ void main() {
   testWidgets('navegação inferior abre as quatro seções', (tester) async {
     await tester.pumpWidget(const SaudeEmDiaApp());
     await tester.tap(find.text('Encontrar'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 700));
+    await tester.pump();
     expect(find.text('Encontrar atendimento'), findsOneWidget);
 
     await tester.tap(find.text('Agenda'));
