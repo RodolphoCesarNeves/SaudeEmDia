@@ -141,7 +141,8 @@ class _AgendaPageState extends State<AgendaPage> {
     final doctor = TextEditingController(text: entry?.doctor ?? '');
     var type = entry?.type ?? 'Consulta';
     final initial = entry?.date ?? DateTime.now().add(const Duration(days: 1));
-    var date = DateTime(initial.year, initial.month, initial.day, 9);
+    var date = DateTime(initial.year, initial.month, initial.day);
+    var time = TimeOfDay.fromDateTime(initial);
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -179,13 +180,25 @@ class _AgendaPageState extends State<AgendaPage> {
                       lastDate: DateTime(2100),
                     );
                     if (d != null) {
-                      setD(() => date = DateTime(d.year, d.month, d.day, 9));
+                      setD(() => date = DateTime(d.year, d.month, d.day));
                     }
                   },
                   icon: const Icon(Icons.calendar_today),
                   label: Text(
-                    '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year} • 09:00',
+                    '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}',
                   ),
+                ),
+                TextButton.icon(
+                  onPressed: () async {
+                    final selected = await showTimePicker(
+                      context: ctx,
+                      initialTime: time,
+                      helpText: 'Escolha o horário do compromisso',
+                    );
+                    if (selected != null) setD(() => time = selected);
+                  },
+                  icon: const Icon(Icons.schedule),
+                  label: Text('Horário: ${time.format(ctx)}'),
                 ),
               ],
             ),
@@ -211,7 +224,7 @@ class _AgendaPageState extends State<AgendaPage> {
           type: type,
           place: place.text.trim(),
           doctor: doctor.text.trim(),
-          date: date,
+          date: DateTime(date.year, date.month, date.day, time.hour, time.minute),
           state: AppointmentState.planned,
         ));
       } else {
@@ -220,7 +233,7 @@ class _AgendaPageState extends State<AgendaPage> {
           ..type = type
           ..place = place.text.trim()
           ..doctor = doctor.text.trim()
-          ..date = date;
+          ..date = DateTime(date.year, date.month, date.day, time.hour, time.minute);
       }
       await _save();
     }
@@ -296,7 +309,7 @@ class _AgendaPageState extends State<AgendaPage> {
             children: [
               Icon(Icons.event, color: color, size: 18),
               const SizedBox(width: 6),
-              Text('${e.date.day.toString().padLeft(2, '0')}/${e.date.month.toString().padLeft(2, '0')}/${e.date.year} • 09:00'),
+              Text('${e.date.day.toString().padLeft(2, '0')}/${e.date.month.toString().padLeft(2, '0')}/${e.date.year} • ${e.date.hour.toString().padLeft(2, '0')}:${e.date.minute.toString().padLeft(2, '0')}'),
               const Spacer(),
               Text(label, style: TextStyle(color: color, fontWeight: FontWeight.bold)),
             ],
