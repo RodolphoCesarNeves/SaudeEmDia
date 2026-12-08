@@ -317,10 +317,10 @@ class _Notice extends StatelessWidget {
           borderRadius: BorderRadius.circular(14),
         ),
         child: const Text(
-          'O CNES lista estabelecimentos e dados cadastrais. Esta tela ainda '
-          'não consulta a base nominal de profissionais nem confirma '
-          'especialidades, convênios aceitos ou disponibilidade. Não use '
-          'esta lista como confirmação de cobertura do plano.',
+          'A pesquisa acima lista estabelecimentos do CNES. Para localizar médicos, '
+          'use os diretórios externos desta tela. A presença de um profissional '
+          'não confirma agenda, convênio aceito ou disponibilidade; confirme '
+          diretamente com o consultório e a operadora.',
           style: TextStyle(fontSize: 12),
         ),
       );
