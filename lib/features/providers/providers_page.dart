@@ -69,6 +69,16 @@ class _ProvidersPageState extends State<ProvidersPage> {
     );
   }
 
+  Future<void> _openDirectory(String address) async {
+    final uri = Uri.parse(address);
+    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Não foi possível abrir o diretório.')),
+      );
+    }
+  }
+
   Future<void> call(String phone) async {
     final digits = phone.replaceAll(RegExp(r'[^0-9+]'), '');
     if (digits.isNotEmpty) {
@@ -141,6 +151,67 @@ class _ProvidersPageState extends State<ProvidersPage> {
             ),
           ),
           const SizedBox(height: 12),
+          Card(
+            margin: const EdgeInsets.only(bottom: 12),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Row(
+                    children: [
+                      Icon(Icons.medical_information_outlined),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Pesquisar médicos e profissionais',
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Além das unidades do CNES, consulte bases que permitem localizar profissionais pelo nome, município ou especialidade.',
+                    style: TextStyle(fontSize: 12, color: Colors.blueGrey),
+                  ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: () => _openDirectory(
+                        'https://degerts.unasus.gov.br/cadastro-nacional-de-especialistas',
+                      ),
+                      icon: const Icon(Icons.verified_outlined),
+                      label: const Text('Cadastro Nacional de Especialistas (MS)'),
+                    ),
+                  ),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: () => _openDirectory(
+                        'https://crmvirtual.cfm.org.br/BR/servico/pesquisa-por-medicos',
+                      ),
+                      icon: const Icon(Icons.badge_outlined),
+                      label: const Text('Validar médico no CFM'),
+                    ),
+                  ),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: () => _openDirectory('https://td.med.br/'),
+                      icon: const Icon(Icons.search),
+                      label: const Text('Diretório de profissionais TD.med'),
+                    ),
+                  ),
+                  const Text(
+                    'O CFM confirma registro e situação profissional. O CNE reúne dados de especialidades e atuação. O TD.med é um diretório independente baseado em fontes públicas; confirme os dados nas fontes oficiais.',
+                    style: TextStyle(fontSize: 11, color: Colors.blueGrey),
+                  ),
+                ],
+              ),
+            ),
+          ),
           const _Notice(),
           if (loading)
             const Padding(
