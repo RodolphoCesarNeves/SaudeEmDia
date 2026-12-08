@@ -170,6 +170,38 @@ class PreventiveRules {
         }
       }
     }
+
+    // PNI 2026: COVID-19 a cada 6 meses para pessoas >=60 anos e
+    // imunocomprometidas. A data da última dose evita lembrete prematuro.
+    if (profile.age >= 60 || profile.immunosuppressed) {
+      final last = profile.lastCovidVaccine;
+      final calculated = last == null ? DateTime(now.year, now.month, now.day) :
+          DateTime(last.year, last.month + 6, last.day);
+      final due = calculated.isBefore(now) ? DateTime(now.year, now.month, now.day) : calculated;
+      if (!due.isAfter(DateTime(now.year + yearsAhead, 12, 31))) {
+        out.add(PreventiveRecord(
+          id: 'covid_vaccine_due_${due.year}_${due.month}',
+          title: 'Conferir dose de COVID-19',
+          category: 'Vacina',
+          guidance: 'O PNI 2026 prevê dose periódica a cada 6 meses para pessoas com 60 anos ou mais e imunocomprometidas, respeitando intervalo mínimo de 6 meses desde a última dose. Confirmar carteira, produto e elegibilidade na sala de vacinação.',
+          source: 'Ministério da Saúde — Calendário Nacional de Vacinação 2026.',
+          year: due.year, dueDate: due,
+        ));
+      }
+    }
+
+    // PNI 2026: uma dose de influenza por temporada para pessoas >=60 anos.
+    if (profile.age >= 60 &&
+        (profile.lastInfluenzaVaccine == null || profile.lastInfluenzaVaccine!.year < now.year)) {
+      out.add(PreventiveRecord(
+        id: 'influenza_vaccine_${now.year}',
+        title: 'Vacina influenza — temporada ${now.year}',
+        category: 'Vacina',
+        guidance: 'Para pessoas com 60 anos ou mais, o PNI recomenda uma dose anual por temporada. Confirmar se já recebeu a dose deste ano e verificar contraindicações.',
+        source: 'Ministério da Saúde — Calendário Nacional de Vacinação 2026.',
+        year: now.year, dueDate: DateTime(now.year, now.month, now.day),
+      ));
+    }
     return out;
   }
 }
