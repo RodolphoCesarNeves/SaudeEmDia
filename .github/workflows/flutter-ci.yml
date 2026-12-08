@@ -20,6 +20,35 @@ jobs:
           channel: stable
       - name: Generate Android platform scaffolding
         run: flutter create . --platforms=android --org br.com.saudeemdia --project-name saude_em_dia
+      - name: Configure Android notification permissions and receivers
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("android/app/src/main/AndroidManifest.xml")
+          source = path.read_text()
+          permissions = [
+              '    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>',
+              '    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>',
+          ]
+          for permission in permissions:
+              if permission.split('"')[1] not in source:
+                  source = source.replace("  <application", permission + "\\n  <application", 1)
+          receivers = """
+                  <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"/>
+                  <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
+                      <intent-filter>
+                          <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                          <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+                          <action android:name="android.intent.action.QUICKBOOT_POWERON"/>
+                          <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
+                      </intent-filter>
+                  </receiver>
+          """
+          if "ScheduledNotificationReceiver" not in source:
+              source = source.replace("</application>", receivers + "\\n    </application>")
+          path.write_text(source)
+          print("Configured Android notification permission and reboot receivers")
+          PY
       - name: Enable Android core library desugaring
         run: |
           python3 - <<'PY'
