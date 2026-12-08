@@ -8,10 +8,11 @@ ExamResultRecord record({
   String specialty = 'Clínica Médica',
   String complaint = 'Check-up',
   String value = '90',
+  DateTime? performedAt,
 }) => ExamResultRecord(
   id: id,
   examType: 'Hemograma completo',
-  performedAt: DateTime(2025, 6, 10, 9),
+  performedAt: performedAt ?? DateTime(2025, 6, 10, 9),
   specialty: specialty,
   complaint: complaint,
   pdfPath: '',
@@ -56,9 +57,9 @@ void main() {
   test('sorts records newest first', () async {
     final repository = ExamResultRepository();
     final older = record(id: 'older');
-    await repository.save([older, record(id: 'newest')]);
+    await repository.save([older, record(id: 'newest', performedAt: DateTime(2026, 1, 1))]);
     final loaded = await repository.load();
-    expect(loaded.first.id, 'newer');
+    expect(loaded.first.id, 'newest');
   });
 
   test('returns an empty list for corrupted local storage', () async {
