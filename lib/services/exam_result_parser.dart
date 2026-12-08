@@ -105,6 +105,7 @@ class ExamResultParser {
         if (aliasMatch == null) continue;
         final position = aliasMatch.start + aliasMatch.group(1)!.length + aliasMatch.group(2)!.length;
         var tail = lines[i].substring(position);
+        if (tail.contains(':')) tail = tail.substring(tail.indexOf(':') + 1);
         if (tail.trim().isEmpty && i + 1 < lines.length) tail = lines[i + 1];
         final match = RegExp(r'[-+]?\d+(?:[.,]\d+)?').firstMatch(tail);
         if (match == null) continue;
