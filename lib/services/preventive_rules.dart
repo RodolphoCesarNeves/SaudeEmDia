@@ -37,7 +37,7 @@ class PreventiveRules {
       // Diretriz brasileira 2026: rastreamento colorretal populacional 50–75;
       // FIT é teste primário no protocolo nacional. Colonoscopia é indicada
       // conforme resultado, risco ou decisão clínica, não automaticamente a cada 10 anos.
-      if(age>=50 && age<=75 && (year-(profile.birthDate.year+50))%2==0) {
+      if(age>=50 && age<=75 && !profile.firstDegreeColorectalHistory && (year-(profile.birthDate.year+50))%2==0) {
         add('colorectal','Rastreamento colorretal — discutir teste FIT','Exame',
           'Diretriz brasileira: população assintomática de 50 a 75 anos; teste imunoquímico fecal (FIT) a cada 2 anos. Resultado positivo exige investigação, geralmente colonoscopia. Histórico familiar de 1º grau requer avaliação individual e pode mudar o início/estratégia.',
           'INCA / Diretrizes Brasileiras de Rastreamento do Câncer de Cólon e Reto (2026).');
