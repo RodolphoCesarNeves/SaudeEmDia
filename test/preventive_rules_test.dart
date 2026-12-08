@@ -113,4 +113,15 @@ void main(){
     expect(records.any((r) => r.id.startsWith('influenza_vaccine_')), isFalse);
   });
 
+  test('planejamento preventivo inclui horizonte superior a cinco anos', () {
+    final now = DateTime.now();
+    final profile = PreventiveProfile(
+      birthDate: DateTime(now.year - 35, 1, 1), sex: 'Feminino',
+      hasCervix: true, hasProstate: false,
+      firstDegreeColorectalHistory: false, firstDegreeProstateHistory: false,
+      firstDegreeBreastOvarianHistory: false, highRiskSkin: false,
+    );
+    final records = PreventiveRules.generate(profile);
+    expect(records.any((r) => r.year >= now.year + 6), isTrue);
+  });
 }
