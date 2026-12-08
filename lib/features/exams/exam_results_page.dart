@@ -71,8 +71,8 @@ class _ExamResultsPageState extends State<ExamResultsPage> {
 
     final saved=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setD)=>AlertDialog(
       title:Text(old==null?'Cadastrar resultado de exame':'Editar resultado de exame'),
-      content:SizedBox(width:480,child:Form(key:formKey,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-        DropdownButtonFormField<String>(value:category,decoration:const InputDecoration(labelText:'Categoria'),items:ExamCatalog.categories.map((v)=>DropdownMenuItem(value:v,child:Text(v,overflow:TextOverflow.ellipsis))).toList(),onChanged:(v)=>setD((){category=v??category;exam=ExamCatalog.examsIn(category).first;})),
+      content:SizedBox(width:MediaQuery.of(ctx).size.width < 520 ? MediaQuery.of(ctx).size.width * 0.85 : 480,child:Form(key:formKey,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+        DropdownButtonFormField<String>(value:category,isExpanded:true,decoration:const InputDecoration(labelText:'Categoria'),items:ExamCatalog.categories.map((v)=>DropdownMenuItem(value:v,child:Text(v,overflow:TextOverflow.ellipsis))).toList(),onChanged:(v)=>setD((){category=v??category;exam=ExamCatalog.examsIn(category).first;})),
         DropdownButtonFormField<String>(value:exam,decoration:const InputDecoration(labelText:'Tipo de exame'),isExpanded:true,items:ExamCatalog.examsIn(category).map((v)=>DropdownMenuItem(value:v,child:Text(v,overflow:TextOverflow.ellipsis))).toList(),onChanged:(v)=>setD(()=>exam=v??exam)),
         TextFormField(controller:complaint,decoration:const InputDecoration(labelText:'Queixa / motivo do exame'),validator:(v)=>v==null||v.trim().isEmpty?'Informe o motivo ou queixa':null),
         TextFormField(controller:specialty,decoration:const InputDecoration(labelText:'Especialidade que solicitou o exame'),validator:(v)=>v==null||v.trim().isEmpty?'Informe a especialidade':null),
@@ -175,8 +175,8 @@ class _ExamResultsPageState extends State<ExamResultsPage> {
         Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Text('Evolução dos resultados',style:Theme.of(context).textTheme.titleMedium),
           const SizedBox(height:8),
-          DropdownButtonFormField<String>(value:chartTypes.contains(selectedChartType)?selectedChartType:null,decoration:const InputDecoration(labelText:'Tipo de exame para o gráfico'),items:chartTypes.map((v)=>DropdownMenuItem(value:v,child:Text(v,overflow:TextOverflow.ellipsis))).toList(),onChanged:(v)=>setState((){chartExam=v??'Todos';chartAnalyte='';})),
-          if(analyteNames.isNotEmpty)DropdownButtonFormField<String>(value:effectiveAnalyte,decoration:const InputDecoration(labelText:'Marcador / resultado'),items:analyteNames.map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:(v)=>setState(()=>chartAnalyte=v??'')),
+          DropdownButtonFormField<String>(value:chartTypes.contains(selectedChartType)?selectedChartType:null,isExpanded:true,decoration:const InputDecoration(labelText:'Tipo de exame para o gráfico'),items:chartTypes.map((v)=>DropdownMenuItem(value:v,child:Text(v,overflow:TextOverflow.ellipsis))).toList(),onChanged:(v)=>setState((){chartExam=v??'Todos';chartAnalyte='';})),
+          if(analyteNames.isNotEmpty)DropdownButtonFormField<String>(value:effectiveAnalyte,isExpanded:true,decoration:const InputDecoration(labelText:'Marcador / resultado'),items:analyteNames.map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:(v)=>setState(()=>chartAnalyte=v??'')),
           if(points.isNotEmpty && mixedUnits)
             const Padding(padding:EdgeInsets.all(12),child:Text('Os resultados deste marcador usam unidades diferentes. Padronize as unidades nos registros antes de comparar no gráfico.')),
           if(points.isNotEmpty && !mixedUnits) ...[
@@ -197,7 +197,7 @@ class _ExamResultsPageState extends State<ExamResultsPage> {
         if(dateRange!=null)Align(alignment:Alignment.centerLeft,child:TextButton.icon(onPressed:()=>setState(()=>dateRange=null),icon:const Icon(Icons.clear),label:const Text('Limpar período'))),
         TextField(controller:search,onChanged:(_)=>setState((){}),decoration:const InputDecoration(prefixIcon:Icon(Icons.search),labelText:'Pesquisar tipo, queixa, PDF ou especialidade')),
         const SizedBox(height:8),
-        DropdownButtonFormField<String>(value:examFilter,decoration:const InputDecoration(labelText:'Filtrar por tipo de exame'),items:['Todos',...ExamCatalog.all].map((v)=>DropdownMenuItem(value:v,child:Text(v,overflow:TextOverflow.ellipsis))).toList(),onChanged:(v)=>setState(()=>examFilter=v??'Todos')),
+        DropdownButtonFormField<String>(value:examFilter,isExpanded:true,decoration:const InputDecoration(labelText:'Filtrar por tipo de exame'),items:['Todos',...ExamCatalog.all].map((v)=>DropdownMenuItem(value:v,child:Text(v,overflow:TextOverflow.ellipsis))).toList(),onChanged:(v)=>setState(()=>examFilter=v??'Todos')),
         const SizedBox(height:8),
         TextField(controller:specialtyFilter,onChanged:(_)=>setState((){}),decoration:const InputDecoration(prefixIcon:Icon(Icons.medical_services_outlined),labelText:'Filtrar por especialidade solicitante')),
         const SizedBox(height:12),
