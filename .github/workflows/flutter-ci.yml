@@ -33,8 +33,8 @@ jobs:
           ]
           missing = [p for p in permissions if p.split('"')[1] not in source]
           if missing:
-              source = re.sub(r'(?m)^(\\s*)<application',
-                              lambda match: "\\n".join(missing) + "\\n" + match.group(0),
+              source = re.sub(r'(?m)^(\s*)<application',
+                              lambda match: "\n".join(missing) + "\n" + match.group(0),
                               source, count=1)
           receivers = """
                   <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"/>
@@ -48,7 +48,7 @@ jobs:
                   </receiver>
           """
           if "ScheduledNotificationReceiver" not in source:
-              source = source.replace("</application>", receivers + "\\n    </application>")
+              source = source.replace("</application>", receivers + "\n    </application>")
           path.write_text(source)
           print("Configured Android notification permission and reboot receivers")
           PY
