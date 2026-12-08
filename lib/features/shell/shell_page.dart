@@ -10,13 +10,19 @@ class ShellPage extends StatefulWidget {
 }
 class _ShellPageState extends State<ShellPage> {
   int selected = 0;
-  final pages = const [HomePage(), ProvidersPage(), AgendaPage(), PreventivePage()];
+  late final pages = <Widget>[
+    HomePage(onNavigate: _navigate),
+    const ProvidersPage(),
+    const AgendaPage(),
+    const PreventivePage(),
+  ];
+  void _navigate(int index) => setState(() => selected = index);
   @override
   Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(child: pages[selected]),
+    body: SafeArea(child: IndexedStack(index: selected, children: pages)),
     bottomNavigationBar: NavigationBar(
       selectedIndex: selected,
-      onDestinationSelected: (v) => setState(() => selected = v),
+      onDestinationSelected: _navigate,
       destinations: const [
         NavigationDestination(icon: Icon(Icons.grid_view_rounded), label: 'Resumo'),
         NavigationDestination(icon: Icon(Icons.medical_services_rounded), label: 'Encontrar'),
