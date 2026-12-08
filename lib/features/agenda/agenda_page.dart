@@ -57,9 +57,9 @@ class _AgendaPageState extends State<AgendaPage> {
         Text('${e.type} • ${e.doctor}',style:const TextStyle(color:Colors.blueGrey)),Text(e.place,style:const TextStyle(color:Colors.blueGrey)),
         const SizedBox(height:8),Row(children:[Icon(Icons.event,color:color,size:18),const SizedBox(width:6),Text('${e.date.day.toString().padLeft(2,'0')}/${e.date.month.toString().padLeft(2,'0')}/${e.date.year}'),const Spacer(),Text(label,style:TextStyle(color:color,fontWeight:FontWeight.bold))]),
         Align(alignment:Alignment.centerRight,child:Wrap(spacing:0,children:[
-          TextButton(onPressed:()=>setState(()=>e.state=AppointmentState.planned).then((_)=>_save()),child:const Text('Pendente')),
-          TextButton(onPressed:()=>setState(()=>e.state=AppointmentState.completed).then((_)=>_save()),child:const Text('Realizada')),
-          TextButton(onPressed:()=>setState(()=>e.state=AppointmentState.missed).then((_)=>_save()),child:const Text('Não realizada')),
+          TextButton(onPressed:(){setState(()=>e.state=AppointmentState.planned);_save();},child:const Text('Pendente')),
+          TextButton(onPressed:(){setState(()=>e.state=AppointmentState.completed);_save();},child:const Text('Realizada')),
+          TextButton(onPressed:(){setState(()=>e.state=AppointmentState.missed);_save();},child:const Text('Não realizada')),
         ]))
       ]));
     }).toList()),
