@@ -1,19 +1,136 @@
 import 'package:flutter/material.dart';
-class PreventivePage extends StatelessWidget {
+import '../../domain/preventive_profile.dart';
+import '../../domain/preventive_record.dart';
+import '../../services/preventive_repository.dart';
+import '../../services/preventive_rules.dart';
+
+class PreventivePage extends StatefulWidget {
   const PreventivePage({super.key});
-  @override Widget build(BuildContext context)=>ListView(padding:const EdgeInsets.all(20),children:[
-    Text('Prevenção e vacinas',style:Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight:FontWeight.bold)),
-    const SizedBox(height:8),const Text('Acompanhe cuidados recomendados conforme idade, histórico e orientações oficiais.'),
-    const SizedBox(height:16),
-    const _Panel(icon:Icons.vaccines_rounded,title:'Calendário de vacinação',body:'Referência: Programa Nacional de Imunizações (PNI). A implementação completa incluirá doses, reforços, grupos especiais e versão do calendário.'),
-    const SizedBox(height:10),
-    const _Panel(icon:Icons.biotech_rounded,title:'Exames preventivos',body:'Protocolos versionados com faixa etária, população-alvo, fatores de risco, periodicidade e fonte clínica.'),
-    const SizedBox(height:10),
-    const _Panel(icon:Icons.medical_information_rounded,title:'Cuidados individualizados',body:'Não emitir diagnóstico nem indicar rastreamento de forma automática sem critérios. Recomendações precisam ser confirmadas por profissional de saúde.'),
-  ]);
+  @override State<PreventivePage> createState()=>_PreventivePageState();
 }
-class _Panel extends StatelessWidget {
-  final IconData icon;final String title,body;
-  const _Panel({required this.icon,required this.title,required this.body});
-  @override Widget build(BuildContext context)=>Container(padding:const EdgeInsets.all(17),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(18)),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(icon,color:const Color(0xFF087F8C),size:27),const SizedBox(width:13),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:const TextStyle(fontWeight:FontWeight.bold,fontSize:16)),const SizedBox(height:6),Text(body,style:const TextStyle(color:Colors.blueGrey))]))]));
+class _PreventivePageState extends State<PreventivePage> {
+  final repo=PreventiveRepository();
+  PreventiveProfile? profile;
+  List<PreventiveRecord> records=[];
+  bool loading=true;
+  int selectedYear=DateTime.now().year;
+  @override void initState(){super.initState();_load();}
+  Future<void> _load() async {
+    final p=await repo.loadProfile(); final saved=await repo.loadRecords();
+    if(!mounted)return;
+    setState(()=>profile=p);
+    if(p!=null){final existing={for(final r in saved) r.id:r}; final generated=PreventiveRules.generate(p);
+      for(final g in generated){existing.putIfAbsent(g.id,()=>g);}
+      records=existing.values.toList()..sort((a,b)=>a.dueDate.compareTo(b.dueDate));
+      await repo.saveRecords(records);
+    } else {records=saved;}
+    if(mounted)setState(()=>loading=false);
+  }
+  Future<void> _save() async {await repo.saveRecords(records);if(mounted)setState((){});}
+  Future<void> _editProfile() async {
+    final current=profile;
+    var birth=current?.birthDate??DateTime(1990,1,1);
+    var sex=current?.sex??'Feminino';
+    var cervix=current?.hasCervix??true, prostate=current?.hasProstate??false;
+    var colorectal=current?.firstDegreeColorectalHistory??false, prostateFamily=current?.firstDegreeProstateHistory??false;
+    var breastFamily=current?.firstDegreeBreastOvarianHistory??false, skin=current?.highRiskSkin??false;
+    final ok=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setD)=>AlertDialog(
+      title:const Text('Perfil preventivo'),
+      content:SizedBox(width:420,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+        ListTile(contentPadding:EdgeInsets.zero,title:const Text('Data de nascimento'),subtitle:Text('${birth.day.toString().padLeft(2,'0')}/${birth.month.toString().padLeft(2,'0')}/${birth.year}'),trailing:const Icon(Icons.calendar_month),onTap:() async {final d=await showDatePicker(context:ctx,initialDate:birth,firstDate:DateTime(1900),lastDate:DateTime.now());if(d!=null)setD(()=>birth=d);}),
+        DropdownButtonFormField<String>(initialValue:sex,decoration:const InputDecoration(labelText:'Sexo'),items:['Feminino','Masculino','Intersexo','Prefiro não informar'].map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:(v)=>setD(()=>sex=v??sex)),
+        const SizedBox(height:8),const Align(alignment:Alignment.centerLeft,child:Text('Características relevantes para protocolos',style:TextStyle(fontWeight:FontWeight.bold))),
+        SwitchListTile(contentPadding:EdgeInsets.zero,title:const Text('Possuo colo do útero'),value:cervix,onChanged:(v)=>setD(()=>cervix=v)),
+        SwitchListTile(contentPadding:EdgeInsets.zero,title:const Text('Possuo próstata'),value:prostate,onChanged:(v)=>setD(()=>prostate=v)),
+        const Divider(),const Align(alignment:Alignment.centerLeft,child:Text('Histórico e fatores de risco (opcional)',style:TextStyle(fontWeight:FontWeight.bold))),
+        CheckboxListTile(contentPadding:EdgeInsets.zero,title:const Text('Câncer colorretal em familiar de 1º grau'),value:colorectal,onChanged:(v)=>setD(()=>colorectal=v??false)),
+        CheckboxListTile(contentPadding:EdgeInsets.zero,title:const Text('Câncer de próstata em pai ou irmão'),value:prostateFamily,onChanged:(v)=>setD(()=>prostateFamily=v??false)),
+        CheckboxListTile(contentPadding:EdgeInsets.zero,title:const Text('Câncer de mama/ovário em familiar de 1º grau'),value:breastFamily,onChanged:(v)=>setD(()=>breastFamily=v??false)),
+        CheckboxListTile(contentPadding:EdgeInsets.zero,title:const Text('Risco aumentado de câncer de pele'),value:skin,onChanged:(v)=>setD(()=>skin=v??false)),
+      ]))),
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancelar')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Salvar perfil'))],
+    )));
+    if(ok!=true)return;
+    final p=PreventiveProfile(birthDate:birth,sex:sex,hasCervix:cervix,hasProstate:prostate,
+      firstDegreeColorectalHistory:colorectal,firstDegreeProstateHistory:prostateFamily,
+      firstDegreeBreastOvarianHistory:breastFamily,highRiskSkin:skin);
+    await repo.saveProfile(p);
+    // Preserve status, date and user edits for records already generated.
+    final existing={for(final r in records)r.id:r};
+    for(final g in PreventiveRules.generate(p)){existing.putIfAbsent(g.id,()=>g);}
+    records=existing.values.toList()..sort((a,b)=>a.dueDate.compareTo(b.dueDate));
+    profile=p;await _save();
+  }
+  Future<void> _changeStatus(PreventiveRecord r,PreventiveStatus s) async {
+    final i=records.indexWhere((x)=>x.id==r.id);if(i<0)return;
+    records[i]=r.copyWith(status:s);await _save();
+  }
+  Future<void> _delete(PreventiveRecord r) async {
+    final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Excluir registro?'),content:Text('Deseja excluir "${r.title}"?'),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancelar')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Excluir'))]));
+    if(yes==true){records.removeWhere((x)=>x.id==r.id);await _save();}
+  }
+  Future<void> _edit(PreventiveRecord r) async {
+    final title=TextEditingController(text:r.title), guidance=TextEditingController(text:r.guidance), place=TextEditingController(text:r.location??''), professional=TextEditingController(text:r.professional??'');
+    var date=r.dueDate;
+    final ok=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setD)=>AlertDialog(title:const Text('Editar registro'),content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+      TextField(controller:title,decoration:const InputDecoration(labelText:'Exame ou consulta')),
+      TextField(controller:guidance,decoration:const InputDecoration(labelText:'Orientação'),maxLines:3),
+      TextField(controller:professional,decoration:const InputDecoration(labelText:'Profissional / médico')),
+      TextField(controller:place,decoration:const InputDecoration(labelText:'Local')),
+      TextButton.icon(onPressed:() async {final d=await showDatePicker(context:ctx,initialDate:date,firstDate:DateTime(2000),lastDate:DateTime(2100));if(d!=null)setD(()=>date=d);},icon:const Icon(Icons.event),label:Text('${date.day}/${date.month}/${date.year}')),
+    ])),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancelar')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Salvar'))])));
+    if(ok==true){final i=records.indexWhere((x)=>x.id==r.id);records[i]=r.copyWith(title:title.text,guidance:guidance.text,dueDate:date,location:place.text,professional:professional.text);await _save();}
+  }
+  Future<void> _addManual() async {
+    final title=TextEditingController(), guidance=TextEditingController(), place=TextEditingController(), professional=TextEditingController();
+    var date=DateTime(selectedYear,DateTime.now().month,DateTime.now().day);var category='Exame';
+    final ok=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setD)=>AlertDialog(title:const Text('Novo exame ou consulta'),content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+      TextField(controller:title,decoration:const InputDecoration(labelText:'Nome')),
+      DropdownButtonFormField<String>(initialValue:category,items:['Exame','Consulta','Vacina'].map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:(v)=>setD(()=>category=v??category)),
+      TextField(controller:guidance,decoration:const InputDecoration(labelText:'Observações'),maxLines:2),
+      TextField(controller:professional,decoration:const InputDecoration(labelText:'Médico / profissional')),
+      TextField(controller:place,decoration:const InputDecoration(labelText:'Local')),
+      TextButton.icon(onPressed:() async {final d=await showDatePicker(context:ctx,initialDate:date,firstDate:DateTime(2000),lastDate:DateTime(2100));if(d!=null)setD(()=>date=d);},icon:const Icon(Icons.event),label:Text('${date.day}/${date.month}/${date.year}')),
+    ])),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancelar')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Adicionar'))])));
+    if(ok==true && title.text.trim().isNotEmpty){records.add(PreventiveRecord(id:'manual_${DateTime.now().microsecondsSinceEpoch}',title:title.text.trim(),category:category,guidance:guidance.text,source:'Registro pessoal',year:date.year,dueDate:date,location:place.text,professional:professional.text,generated:false));await _save();}
+  }
+  @override Widget build(BuildContext context){
+    if(loading)return const Center(child:CircularProgressIndicator());
+    final yearRecords=records.where((r)=>r.year==selectedYear).toList()..sort((a,b)=>a.dueDate.compareTo(b.dueDate));
+    final years=<int>{DateTime.now().year,...records.map((r)=>r.year)}.toList()..sort();
+    return Scaffold(body:ListView(padding:const EdgeInsets.fromLTRB(18,18,18,28),children:[
+      Row(children:[Expanded(child:Text('Prevenção e exames',style:Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight:FontWeight.bold))),IconButton(onPressed:_editProfile,icon:const Icon(Icons.tune_rounded),tooltip:'Editar perfil')]),
+      const Text('Planejamento anual baseado no seu perfil. Confirme cada recomendação com um profissional de saúde.',style:TextStyle(color:Colors.blueGrey)),
+      const SizedBox(height:14),
+      Container(padding:const EdgeInsets.all(15),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(18)),child:profile==null?Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('Configure seu perfil para gerar o calendário preventivo.'),const SizedBox(height:10),FilledButton.icon(onPressed:_editProfile,icon:const Icon(Icons.person_add_alt_1),label:const Text('Informar idade e sexo'))]):Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Row(children:[const CircleAvatar(child:Icon(Icons.person)),const SizedBox(width:10),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('${profile!.age} anos • ${profile!.sex}',style:const TextStyle(fontWeight:FontWeight.bold)),Text('Nascimento: ${profile!.birthDate.day}/${profile!.birthDate.month}/${profile!.birthDate.year}',style:const TextStyle(color:Colors.blueGrey,fontSize:12))])),TextButton(onPressed:_editProfile,child:const Text('Alterar'))]),
+        const SizedBox(height:8),const Text('O perfil fica salvo neste aparelho e só muda quando você o editar.',style:TextStyle(fontSize:12,color:Colors.blueGrey))
+      ])),
+      const SizedBox(height:18),
+      Row(children:[Expanded(child:Text('Registros por ano',style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.bold))),IconButton(onPressed:_addManual,icon:const Icon(Icons.add_circle_outline),tooltip:'Adicionar registro')]),
+      SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:years.map((y)=>Padding(padding:const EdgeInsets.only(right:8),child:ChoiceChip(label:Text('$y'),selected:y==selectedYear,onSelected:(_)=>setState(()=>selectedYear=y))).toList())),
+      const SizedBox(height:12),
+      if(yearRecords.isEmpty)Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(18)),child:const Text('Nenhum registro para este ano. Configure seu perfil ou adicione um exame/consulta.')),
+      ...yearRecords.map(_recordCard),
+      const SizedBox(height:16),
+      const Text('Importante: estes itens são lembretes informativos, não prescrições. A idade/sexo não bastam para definir todos os exames. Sintomas, histórico, órgãos presentes, resultados anteriores e fatores de risco mudam a indicação. As regras precisam ser revistas quando as diretrizes oficiais forem atualizadas.',style:TextStyle(fontSize:12,color:Colors.blueGrey)),
+    ]),floatingActionButton:FloatingActionButton.extended(onPressed:_addManual,icon:const Icon(Icons.add),label:const Text('Adicionar')));
+  }
+  Widget _recordCard(PreventiveRecord r){
+    final color=r.status==PreventiveStatus.completed?Colors.green:r.status==PreventiveStatus.notDone?Colors.red:Colors.orange;
+    final label=r.status==PreventiveStatus.completed?'Realizado':r.status==PreventiveStatus.notDone?'Não realizado':'Pendente';
+    return Container(margin:const EdgeInsets.only(bottom:10),padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(17)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Row(crossAxisAlignment:CrossAxisAlignment.start,children:[Expanded(child:Text(r.title,style:const TextStyle(fontWeight:FontWeight.bold,fontSize:15))),PopupMenuButton<String>(onSelected:(v){if(v=='edit')_edit(r);if(v=='delete')_delete(r);},itemBuilder:(_)=>const [PopupMenuItem(value:'edit',child:ListTile(leading:Icon(Icons.edit),title:Text('Editar'))),PopupMenuItem(value:'delete',child:ListTile(leading:Icon(Icons.delete_outline),title:Text('Excluir')))])]),
+      Text(r.category,style:const TextStyle(color:Colors.blueGrey)),const SizedBox(height:5),
+      Row(children:[Icon(Icons.event,color:color,size:17),const SizedBox(width:6),Text('${r.dueDate.day.toString().padLeft(2,'0')}/${r.dueDate.month.toString().padLeft(2,'0')}/${r.dueDate.year}'),const Spacer(),Container(padding:const EdgeInsets.symmetric(horizontal:9,vertical:4),decoration:BoxDecoration(color:color.withValues(alpha:.12),borderRadius:BorderRadius.circular(20)),child:Text(label,style:TextStyle(color:color,fontWeight:FontWeight.bold,fontSize:12)))]),
+      if(r.guidance.isNotEmpty)Padding(padding:const EdgeInsets.only(top:7),child:Text(r.guidance,style:const TextStyle(fontSize:12,color:Colors.blueGrey))),
+      if((r.professional??'').isNotEmpty|| (r.location??'').isNotEmpty)Padding(padding:const EdgeInsets.only(top:6),child:Text([r.professional,r.location].where((v)=>v!=null&&v.isNotEmpty).join(' • '),style:const TextStyle(fontSize:12))),
+      Padding(padding:const EdgeInsets.only(top:5),child:Text('Fonte: ${r.source}',style:const TextStyle(fontSize:10,color:Colors.blueGrey))),
+      Align(alignment:Alignment.centerRight,child:Wrap(spacing:0,children:[
+        TextButton.icon(onPressed:()=>_changeStatus(r,PreventiveStatus.pending),icon:const Icon(Icons.schedule,size:16),label:const Text('Pendente')),
+        TextButton.icon(onPressed:()=>_changeStatus(r,PreventiveStatus.completed),icon:const Icon(Icons.check_circle_outline,size:16),label:const Text('Realizado')),
+        TextButton.icon(onPressed:()=>_changeStatus(r,PreventiveStatus.notDone),icon:const Icon(Icons.cancel_outlined,size:16),label:const Text('Não realizado')),
+      ]))
+    ]));
+  }
 }
