@@ -35,8 +35,8 @@ void main() {
   });
 
   testWidgets('user can insert, search, edit and delete an exam record', (tester) async {
-    await tester.view.physicalSize = const Size(1080, 1920);
-    await tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1080, 1920);
+    tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
@@ -86,8 +86,8 @@ void main() {
   });
 
   testWidgets('year navigation and chart controls remain interactive', (tester) async {
-    await tester.view.physicalSize = const Size(1080, 1920);
-    await tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1080, 1920);
+    tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
