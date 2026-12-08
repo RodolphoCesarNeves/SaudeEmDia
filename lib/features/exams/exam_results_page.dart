@@ -1,6 +1,8 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:open_filex/open_filex.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:cross_file/cross_file.dart';
 import '../../domain/exam_catalog.dart';
 import '../../domain/exam_result_record.dart';
 import '../../services/exam_pdf_service.dart';
@@ -118,6 +120,25 @@ class _ExamResultsPageState extends State<ExamResultsPage> {
     try {if(r.pdfPath.isEmpty||!await File(r.pdfPath).exists())throw const FileSystemException('Arquivo PDF não encontrado neste aparelho.');await OpenFilex.open(r.pdfPath);}
     catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Não foi possível abrir o PDF: $e')));}
   }
+  Future<void> _sharePdf(ExamResultRecord r) async {
+    try {
+      if (r.pdfPath.isEmpty || !await File(r.pdfPath).exists()) {
+        throw const FileSystemException('Arquivo PDF não encontrado neste aparelho.');
+      }
+      await SharePlus.instance.share(ShareParams(
+        files: [XFile(r.pdfPath, name: r.pdfFileName.isEmpty ? 'laudo_exame.pdf' : r.pdfFileName)],
+        subject: 'Laudo de ${r.examType} - ${_date(r.performedAt)}',
+        text: 'Laudo do exame: ${r.examType}\\nData: ${_date(r.performedAt)}',
+      ));
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Não foi possível compartilhar o PDF: $e')),
+        );
+      }
+    }
+  }
+
   Future<void> _delete(ExamResultRecord r) async {
     final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Excluir exame?'),content:Text('Excluir o registro de ${r.examType} de ${_date(r.performedAt)}?'),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancelar')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Excluir'))]));
     if(yes==true){records.removeWhere((e)=>e.id==r.id);await pdfService.delete(r.pdfPath);await _save();}
@@ -192,6 +213,7 @@ class _ExamResultsPageState extends State<ExamResultsPage> {
           ],
           if(r.pdfFileName.isNotEmpty)Align(alignment:Alignment.centerLeft,child:Wrap(spacing:8,children:[
             TextButton.icon(onPressed:()=>_openPdf(r),icon:const Icon(Icons.picture_as_pdf),label:const Text('Abrir laudo PDF')),
+            FilledButton.tonalIcon(onPressed:()=>_sharePdf(r),icon:const Icon(Icons.share),label:const Text('Compartilhar PDF')),
             if(r.extractedText.isNotEmpty)TextButton.icon(onPressed:()=>_showExtractedText(r.pdfFileName,r.extractedText),icon:const Icon(Icons.article),label:const Text('Ler texto completo')),
           ])),
         ])))),
