@@ -55,3 +55,10 @@ Referências oficiais (revisar periodicamente):
 
 ## Limitações da versão
 O calendário é um MVP educativo e não substitui protocolo validado por responsável clínico. Ainda não há coleta de datas/resultados prévios por exame para recalcular todos os intervalos individualmente, notificações locais ativas, banco cifrado, backend ou sincronização familiar. Antes de produção, requer revisão por profissional de saúde, testes clínicos/UX e adequação LGPD.
+
+
+## Perfil clínico ampliado (dezembro/2026)
+
+O perfil preventivo permite registrar ectasia/alteração estrutural renal, antecedente pessoal de câncer, câncer em familiar de primeiro grau e doença renal crônica familiar. Esses dados criam lembretes para revisão clínica individualizada; não determinam automaticamente exames ou periodicidades. Ectasia renal isolada não significa, por si só, doença renal crônica. A frequência deve considerar causa, sintomas, função renal, albuminúria, imagem e avaliação médica.
+
+A tela Encontrar atendimento consulta estabelecimentos CNES, não uma lista nominal validada de médicos. A base CNES não confirma convênios particulares nem disponibilidade. A busca de profissionais por especialidade e filtro de planos permanece pendente de integração específica e validação da fonte de dados.
