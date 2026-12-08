@@ -62,6 +62,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Hemograma completo'), findsOneWidget);
 
+    await tester.enterText(searchField, '');
+    await tester.pumpAndSettle();
     await tester.tap(find.byType(PopupMenuButton<String>).last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Editar dados'));
