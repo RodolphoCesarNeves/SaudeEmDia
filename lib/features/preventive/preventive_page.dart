@@ -142,7 +142,6 @@ class _PreventivePageState extends State<PreventivePage> {
   @override Widget build(BuildContext context){
     if(loading)return const Center(child:CircularProgressIndicator());
     final yearRecords=records.where((r)=>r.year==selectedYear).toList()..sort((a,b)=>a.dueDate.compareTo(b.dueDate));
-    final years=<int>{DateTime.now().year,...records.map((r)=>r.year)}.toList()..sort();
     return Scaffold(body:ListView(padding:const EdgeInsets.fromLTRB(18,18,18,28),children:[
       Row(children:[Expanded(child:Text('Prevenção e exames',style:Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight:FontWeight.bold))),IconButton(onPressed:_editProfile,icon:const Icon(Icons.tune_rounded),tooltip:'Editar perfil')]),
       const Text('Planejamento anual baseado no seu perfil. Confirme cada recomendação com um profissional de saúde.',style:TextStyle(color:Colors.blueGrey)),
@@ -152,8 +151,19 @@ class _PreventivePageState extends State<PreventivePage> {
         const SizedBox(height:8),const Text('O perfil fica salvo neste aparelho e só muda quando você o editar.',style:TextStyle(fontSize:12,color:Colors.blueGrey))
       ])),
       const SizedBox(height:18),
-      Row(children:[Expanded(child:Text('Registros por ano',style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.bold))),IconButton(onPressed:_addManual,icon:const Icon(Icons.add_circle_outline),tooltip:'Adicionar registro')]),
-      SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:years.map((y)=>Padding(padding:const EdgeInsets.only(right:8),child:ChoiceChip(label:Text('$y'),selected:y==selectedYear,onSelected:(_)=>setState(()=>selectedYear=y)))).toList())),
+      Row(children:[
+        Expanded(child:Text('Registros por ano',style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.bold))),
+        IconButton(onPressed:_addManual,icon:const Icon(Icons.add_circle_outline),tooltip:'Adicionar registro'),
+      ]),
+      Container(padding:const EdgeInsets.symmetric(horizontal:8,vertical:4),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(16)),child:Row(children:[
+        IconButton(onPressed:()=>setState(()=>selectedYear--),icon:const Icon(Icons.chevron_left),tooltip:'Ano anterior'),
+        Expanded(child:Column(children:[
+          Text('$selectedYear',style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.bold)),
+          if(profile!=null) Text('Idade que completará no ano: ${selectedYear-profile!.birthDate.year} anos',style:const TextStyle(fontSize:12,color:Colors.blueGrey)),
+        ])),
+        IconButton(onPressed:()=>setState(()=>selectedYear++),icon:const Icon(Icons.chevron_right),tooltip:'Próximo ano'),
+        TextButton(onPressed:()=>setState(()=>selectedYear=DateTime.now().year),child:const Text('Hoje')),
+      ])),
       const SizedBox(height:12),
       if(yearRecords.isEmpty)Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(18)),child:const Text('Nenhum registro para este ano. Configure seu perfil ou adicione um exame/consulta.')),
       ...yearRecords.map(_recordCard),
@@ -166,7 +176,9 @@ class _PreventivePageState extends State<PreventivePage> {
     final label=r.status==PreventiveStatus.completed?'Realizado':r.status==PreventiveStatus.notDone?'Não realizado':'Pendente';
     return Container(margin:const EdgeInsets.only(bottom:10),padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(17)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       Row(crossAxisAlignment:CrossAxisAlignment.start,children:[Expanded(child:Text(r.title,style:const TextStyle(fontWeight:FontWeight.bold,fontSize:15))),PopupMenuButton<String>(onSelected:(v){if(v=='edit')_edit(r);if(v=='delete')_delete(r);},itemBuilder:(_)=>const [PopupMenuItem(value:'edit',child:ListTile(leading:Icon(Icons.edit),title:Text('Editar'))),PopupMenuItem(value:'delete',child:ListTile(leading:Icon(Icons.delete_outline),title:Text('Excluir')))])]),
-      Text(r.category,style:const TextStyle(color:Colors.blueGrey)),const SizedBox(height:5),
+      Text(r.category,style:const TextStyle(color:Colors.blueGrey)),
+      Padding(padding:const EdgeInsets.only(top:3),child:Text('Especialidade indicada: ${r.specialty.isNotEmpty ? r.specialty : _specialtyFor(r)}',style:const TextStyle(fontSize:12,fontWeight:FontWeight.w600,color:Color(0xFF087F8C)))),
+      const SizedBox(height:5),
       Row(children:[Icon(Icons.event,color:color,size:17),const SizedBox(width:6),Text('${r.dueDate.day.toString().padLeft(2,'0')}/${r.dueDate.month.toString().padLeft(2,'0')}/${r.dueDate.year}'),const Spacer(),Container(padding:const EdgeInsets.symmetric(horizontal:9,vertical:4),decoration:BoxDecoration(color:color.withValues(alpha:.12),borderRadius:BorderRadius.circular(20)),child:Text(label,style:TextStyle(color:color,fontWeight:FontWeight.bold,fontSize:12)))]),
       if(r.guidance.isNotEmpty)Padding(padding:const EdgeInsets.only(top:7),child:Text(r.guidance,style:const TextStyle(fontSize:12,color:Colors.blueGrey))),
       if((r.professional??'').isNotEmpty|| (r.location??'').isNotEmpty)Padding(padding:const EdgeInsets.only(top:6),child:Text([r.professional,r.location].where((v)=>v!=null&&v.isNotEmpty).join(' • '),style:const TextStyle(fontSize:12))),
@@ -178,4 +190,19 @@ class _PreventivePageState extends State<PreventivePage> {
       ]))
     ]));
   }
+}
+
+String _specialtyFor(PreventiveRecord r) {
+  final text = '${r.title} ${r.category}'.toLowerCase();
+  if (text.contains('próstata') || text.contains('prostata')) return 'Urologia';
+  if (text.contains('mam') || text.contains('mama')) return 'Mastologia';
+  if (text.contains('colo do útero') || text.contains('hpv')) return 'Ginecologia';
+  if (text.contains('colorretal') || text.contains('colon')) return 'Coloproctologia / Gastroenterologia';
+  if (text.contains('renal') || text.contains('rim')) return 'Nefrologia';
+  if (text.contains('ceratocone') || text.contains('oftalm')) return 'Oftalmologia';
+  if (text.contains('dermat')) return 'Dermatologia';
+  if (text.contains('oncol')) return 'Oncologia';
+  if (text.contains('vacina') || text.contains('vacinação')) return 'Enfermagem / Sala de vacinação';
+  if (r.category.toLowerCase() == 'exame') return 'Clínica Médica (solicitação/avaliação)';
+  return 'Clínica Médica / Medicina de Família e Comunidade';
 }
