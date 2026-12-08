@@ -44,7 +44,7 @@ class _PreventivePageState extends State<PreventivePage> {
       title:const Text('Perfil preventivo'),
       content:SizedBox(width:420,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
         ListTile(contentPadding:EdgeInsets.zero,title:const Text('Data de nascimento (idade calculada automaticamente)'),subtitle:Text('${birth.day.toString().padLeft(2,'0')}/${birth.month.toString().padLeft(2,'0')}/${birth.year}'),trailing:const Icon(Icons.calendar_month),onTap:() async {final d=await showDatePicker(context:ctx,initialDate:birth,firstDate:DateTime(1900),lastDate:DateTime.now());if(d!=null)setD(()=>birth=d);}),
-        DropdownButtonFormField<String>(initialValue:sex,decoration:const InputDecoration(labelText:'Sexo'),items:['Feminino','Masculino','Intersexo','Prefiro não informar'].map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:(v)=>setD(()=>sex=v??sex)),
+        DropdownButtonFormField<String>(initialValue:sex,decoration:const InputDecoration(labelText:'Sexo'),items:['Feminino','Masculino','Intersexo','Prefiro não informar'].map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:(v)=>setD((){sex=v??sex;if(sex=='Masculino'){prostate=true;cervix=false;}else if(sex=='Feminino'){cervix=true;prostate=false;}})),
         const SizedBox(height:8),const Align(alignment:Alignment.centerLeft,child:Text('Características relevantes para protocolos',style:TextStyle(fontWeight:FontWeight.bold))),
         SwitchListTile(contentPadding:EdgeInsets.zero,title:const Text('Possuo colo do útero'),value:cervix,onChanged:(v)=>setD(()=>cervix=v)),
         SwitchListTile(contentPadding:EdgeInsets.zero,title:const Text('Possuo próstata'),value:prostate,onChanged:(v)=>setD(()=>prostate=v)),
