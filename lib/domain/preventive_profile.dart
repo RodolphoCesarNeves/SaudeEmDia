@@ -26,6 +26,8 @@ class PreventiveProfile {
   final int? personalCancerFollowupMonths;
   final bool undergoingCancerTreatment;
   final bool immunosuppressed;
+  final DateTime? lastCovidVaccine;
+  final DateTime? lastInfluenzaVaccine;
   const PreventiveProfile({
     required this.birthDate, required this.sex, required this.hasCervix,
     required this.hasProstate, required this.firstDegreeColorectalHistory,
@@ -50,6 +52,8 @@ class PreventiveProfile {
     this.personalCancerFollowupMonths,
     this.undergoingCancerTreatment = false,
     this.immunosuppressed = false,
+    this.lastCovidVaccine,
+    this.lastInfluenzaVaccine,
   });
   int get age {
     final now = DateTime.now();
@@ -73,6 +77,8 @@ class PreventiveProfile {
     'personalCancerLastFollowup': personalCancerLastFollowup?.toIso8601String(),
     'personalCancerFollowupMonths': personalCancerFollowupMonths,
     'undergoingCancerTreatment': undergoingCancerTreatment, 'immunosuppressed': immunosuppressed,
+    'lastCovidVaccine': lastCovidVaccine?.toIso8601String(),
+    'lastInfluenzaVaccine': lastInfluenzaVaccine?.toIso8601String(),
   };
   factory PreventiveProfile.fromJson(Map<String,dynamic> json) => PreventiveProfile(
     birthDate: DateTime.parse(json['birthDate'] as String), sex: json['sex'] as String? ?? 'Não informado',
@@ -100,5 +106,7 @@ class PreventiveProfile {
     personalCancerFollowupMonths: json['personalCancerFollowupMonths'] as int?,
     undergoingCancerTreatment: json['undergoingCancerTreatment'] as bool? ?? false,
     immunosuppressed: json['immunosuppressed'] as bool? ?? false,
+    lastCovidVaccine: json['lastCovidVaccine'] == null ? null : DateTime.parse(json['lastCovidVaccine'] as String),
+    lastInfluenzaVaccine: json['lastInfluenzaVaccine'] == null ? null : DateTime.parse(json['lastInfluenzaVaccine'] as String),
   );
 }
