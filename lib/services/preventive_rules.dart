@@ -37,17 +37,17 @@ class PreventiveRules {
       // Diretriz brasileira 2026: rastreamento colorretal populacional 50–75;
       // FIT é teste primário no protocolo nacional. Colonoscopia é indicada
       // conforme resultado, risco ou decisão clínica, não automaticamente a cada 10 anos.
-      if(age>=50 && age<=75 && year%2==0) {
+      if(age>=50 && age<=75 && (year-(profile.birthDate.year+50))%2==0) {
         add('colorectal','Rastreamento colorretal — discutir teste FIT','Exame',
           'Diretriz brasileira: população assintomática de 50 a 75 anos; teste imunoquímico fecal (FIT) a cada 2 anos. Resultado positivo exige investigação, geralmente colonoscopia. Histórico familiar de 1º grau requer avaliação individual e pode mudar o início/estratégia.',
           'INCA / Diretrizes Brasileiras de Rastreamento do Câncer de Cólon e Reto (2026).');
       }
-      if(profile.hasCervix && age>=25 && age<=64 && year%5==0) {
+      if(profile.hasCervix && age>=25 && age<=64 && (year-(profile.birthDate.year+25))%5==0) {
         add('cervix','Rastreamento do colo do útero — DNA-HPV','Exame',
           'Para pessoas com colo do útero entre 25 e 64 anos: teste molecular DNA-HPV; intervalo de 5 anos após resultado negativo. Implantação é gradual; confirme disponibilidade e histórico de exames. Citologia pode seguir protocolo local de transição.',
           'Ministério da Saúde — Diretrizes Brasileiras DNA-HPV (2025/2026).');
       }
-      if(profile.sex=='Feminino' && age>=50 && age<=74 && year%2==0) {
+      if(profile.sex=='Feminino' && age>=50 && age<=74 && (year-(profile.birthDate.year+50))%2==0) {
         add('mammogram','Mamografia de rastreamento','Exame',
           'SUS recomenda rastreamento populacional bienal entre 50 e 74 anos. Risco elevado, sintomas ou histórico familiar exigem avaliação individual e podem alterar a conduta.',
           'Ministério da Saúde / Nota Técnica 626/2025.');
@@ -62,7 +62,7 @@ class PreventiveRules {
           'Histórico familiar em parente de primeiro grau é fator de risco. Procure avaliação individual; não iniciar PSA automaticamente.',
           'Ministério da Saúde — PCDT Adenocarcinoma de Próstata (2026).');
       }
-      if(age>=65 && year%2==0) {
+      if(age>=65 && (year-(profile.birthDate.year+65))%2==0) {
         add('bone','Avaliar necessidade de densitometria óssea','Consulta',
           'A indicação depende de sexo, menopausa, fraturas prévias, uso de medicamentos e fatores de risco. Confirme com profissional.',
           'Avaliação clínica individual.');
