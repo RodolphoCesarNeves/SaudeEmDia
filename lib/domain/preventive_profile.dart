@@ -28,6 +28,9 @@ class PreventiveProfile {
   final bool immunosuppressed;
   final DateTime? lastCovidVaccine;
   final DateTime? lastInfluenzaVaccine;
+  final List<String> mentalHealthConditions;
+  final DateTime? mentalHealthLastReview;
+  final int? mentalHealthFollowupMonths;
   const PreventiveProfile({
     required this.birthDate, required this.sex, required this.hasCervix,
     required this.hasProstate, required this.firstDegreeColorectalHistory,
@@ -54,6 +57,9 @@ class PreventiveProfile {
     this.immunosuppressed = false,
     this.lastCovidVaccine,
     this.lastInfluenzaVaccine,
+    this.mentalHealthConditions = const [],
+    this.mentalHealthLastReview,
+    this.mentalHealthFollowupMonths,
   });
   int get age {
     final now = DateTime.now();
@@ -79,6 +85,9 @@ class PreventiveProfile {
     'undergoingCancerTreatment': undergoingCancerTreatment, 'immunosuppressed': immunosuppressed,
     'lastCovidVaccine': lastCovidVaccine?.toIso8601String(),
     'lastInfluenzaVaccine': lastInfluenzaVaccine?.toIso8601String(),
+    'mentalHealthConditions': mentalHealthConditions,
+    'mentalHealthLastReview': mentalHealthLastReview?.toIso8601String(),
+    'mentalHealthFollowupMonths': mentalHealthFollowupMonths,
   };
   factory PreventiveProfile.fromJson(Map<String,dynamic> json) => PreventiveProfile(
     birthDate: DateTime.parse(json['birthDate'] as String), sex: json['sex'] as String? ?? 'Não informado',
@@ -108,5 +117,8 @@ class PreventiveProfile {
     immunosuppressed: json['immunosuppressed'] as bool? ?? false,
     lastCovidVaccine: json['lastCovidVaccine'] == null ? null : DateTime.parse(json['lastCovidVaccine'] as String),
     lastInfluenzaVaccine: json['lastInfluenzaVaccine'] == null ? null : DateTime.parse(json['lastInfluenzaVaccine'] as String),
+    mentalHealthConditions: (json['mentalHealthConditions'] as List<dynamic>?)?.whereType<String>().toList() ?? const [],
+    mentalHealthLastReview: json['mentalHealthLastReview'] == null ? null : DateTime.parse(json['mentalHealthLastReview'] as String),
+    mentalHealthFollowupMonths: json['mentalHealthFollowupMonths'] as int?,
   );
 }

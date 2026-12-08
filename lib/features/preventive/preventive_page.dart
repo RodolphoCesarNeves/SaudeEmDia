@@ -55,6 +55,9 @@ class _PreventivePageState extends State<PreventivePage> {
     var cancerTreatment=current?.undergoingCancerTreatment??false;
     var immunosuppressed=current?.immunosuppressed??false;
     var lastCovidVaccine=current?.lastCovidVaccine, lastInfluenzaVaccine=current?.lastInfluenzaVaccine;
+    var mentalConditions=(current?.mentalHealthConditions??const <String>[]).toSet();
+    var mentalLastReview=current?.mentalHealthLastReview;
+    var mentalFollowupMonths=current?.mentalHealthFollowupMonths;
     final ok=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setD)=>AlertDialog(
       title:const Text('Perfil preventivo'),
       content:SizedBox(width:420,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
@@ -93,6 +96,16 @@ class _PreventivePageState extends State<PreventivePage> {
           CheckboxListTile(contentPadding:EdgeInsets.zero,title:const Text('Hábito de coçar os olhos'),value:eyeRubbing,onChanged:(v)=>setD(()=>eyeRubbing=v??false)),
           ListTile(contentPadding:EdgeInsets.zero,title:const Text('Data da última avaliação oftalmológica'),subtitle:Text(keratoconusLastReview==null?'Não informada':'${keratoconusLastReview!.day}/${keratoconusLastReview!.month}/${keratoconusLastReview!.year}'),trailing:const Icon(Icons.event),onTap:() async {final d=await showDatePicker(context:ctx,initialDate:keratoconusLastReview??DateTime.now(),firstDate:DateTime(1980),lastDate:DateTime.now());if(d!=null)setD(()=>keratoconusLastReview=d);}),
         ],
+        const Divider(),
+        const Align(alignment:Alignment.centerLeft,child:Text('Saúde mental (opcional)',style:TextStyle(fontWeight:FontWeight.bold))),
+        const Text('Registre condições já diagnosticadas ou informadas por profissional. O aplicativo não faz diagnóstico.',style:TextStyle(fontSize:11,color:Colors.blueGrey)),
+        ...['Ansiedade','Depressão','TDAH','Transtorno bipolar','Outro transtorno de saúde mental'].map((condition)=>CheckboxListTile(contentPadding:EdgeInsets.zero,title:Text(condition),value:mentalConditions.contains(condition),onChanged:(v)=>setD(()=>v==true?mentalConditions.add(condition):mentalConditions.remove(condition)))),
+        if(mentalConditions.isNotEmpty) ...[
+          ListTile(contentPadding:EdgeInsets.zero,title:const Text('Última consulta de acompanhamento'),subtitle:Text(mentalLastReview==null?'Não informada':'${mentalLastReview!.day}/${mentalLastReview!.month}/${mentalLastReview!.year}'),trailing:const Icon(Icons.event),onTap:() async {final d=await showDatePicker(context:ctx,initialDate:mentalLastReview??DateTime.now(),firstDate:DateTime(1980),lastDate:DateTime.now());if(d!=null)setD(()=>mentalLastReview=d);}),
+          DropdownButtonFormField<int>(value:mentalFollowupMonths,decoration:const InputDecoration(labelText:'Intervalo de acompanhamento definido pelo profissional'),hint:const Text('Não informado — sem pré-agendamento'),items:[1,2,3,4,6,12].map((v)=>DropdownMenuItem(value:v,child:Text('${v} mês(es)'))).toList(),onChanged:(v)=>setD(()=>mentalFollowupMonths=v)),
+          const Text('O pré-agendamento só será criado quando você informar o intervalo definido pelo profissional que acompanha o paciente.',style:TextStyle(fontSize:11,color:Colors.blueGrey)),
+        ],
+
         CheckboxListTile(contentPadding:EdgeInsets.zero,title:const Text('Risco aumentado de câncer de pele'),value:skin,onChanged:(v)=>setD(()=>skin=v??false)),
       ]))),
       actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancelar')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Salvar perfil'))],
@@ -100,7 +113,7 @@ class _PreventivePageState extends State<PreventivePage> {
     if(ok!=true)return;
     final p=PreventiveProfile(birthDate:birth,sex:sex,hasCervix:cervix,hasProstate:prostate,
       firstDegreeColorectalHistory:colorectal,firstDegreeProstateHistory:prostateFamily,
-      firstDegreeBreastOvarianHistory:breastFamily,highRiskSkin:skin,hasRenalEctasia:renal,personalCancerHistory:personalCancer,firstDegreeCancerHistory:familyCancer,firstDegreeKidneyDiseaseHistory:familyKidney,personalCancerType:personalCancerType,familyCancerType:familyCancerType,hasKeratoconus:hasKeratoconus,keratoconusProgression:keratoconusProgression,ocularAllergy:ocularAllergy,eyeRubbing:eyeRubbing,keratoconusEye:keratoconusEye,keratoconusLastReview:keratoconusLastReview,personalCancerSite:cancerSite,personalCancerStage:cancerStage,personalCancerDiagnosisYear:cancerDiagnosisYear,personalCancerLastFollowup:cancerLastFollowup,personalCancerFollowupMonths:cancerFollowupMonths,undergoingCancerTreatment:cancerTreatment,immunosuppressed:immunosuppressed,lastCovidVaccine:lastCovidVaccine,lastInfluenzaVaccine:lastInfluenzaVaccine);
+      firstDegreeBreastOvarianHistory:breastFamily,highRiskSkin:skin,hasRenalEctasia:renal,personalCancerHistory:personalCancer,firstDegreeCancerHistory:familyCancer,firstDegreeKidneyDiseaseHistory:familyKidney,personalCancerType:personalCancerType,familyCancerType:familyCancerType,hasKeratoconus:hasKeratoconus,keratoconusProgression:keratoconusProgression,ocularAllergy:ocularAllergy,eyeRubbing:eyeRubbing,keratoconusEye:keratoconusEye,keratoconusLastReview:keratoconusLastReview,personalCancerSite:cancerSite,personalCancerStage:cancerStage,personalCancerDiagnosisYear:cancerDiagnosisYear,personalCancerLastFollowup:cancerLastFollowup,personalCancerFollowupMonths:cancerFollowupMonths,undergoingCancerTreatment:cancerTreatment,immunosuppressed:immunosuppressed,lastCovidVaccine:lastCovidVaccine,lastInfluenzaVaccine:lastInfluenzaVaccine,mentalHealthConditions:mentalConditions.toList(),mentalHealthLastReview:mentalLastReview,mentalHealthFollowupMonths:mentalFollowupMonths);
     await repo.saveProfile(p);
     // Preserve status, date and user edits for records already generated.
     _reconcile(p,records);
@@ -147,7 +160,8 @@ class _PreventivePageState extends State<PreventivePage> {
       const Text('Planejamento anual baseado no seu perfil. Confirme cada recomendação com um profissional de saúde.',style:TextStyle(color:Colors.blueGrey)),
       const SizedBox(height:14),
       Container(padding:const EdgeInsets.all(15),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(18)),child:profile==null?Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('Configure seu perfil para gerar o calendário preventivo.'),const SizedBox(height:10),FilledButton.icon(onPressed:_editProfile,icon:const Icon(Icons.person_add_alt_1),label:const Text('Informar idade e sexo'))]):Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-        Row(children:[const CircleAvatar(child:Icon(Icons.person)),const SizedBox(width:10),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('${profile!.age} anos • ${profile!.sex}',style:const TextStyle(fontWeight:FontWeight.bold)),Text('Nascimento: ${profile!.birthDate.day}/${profile!.birthDate.month}/${profile!.birthDate.year}',style:const TextStyle(color:Colors.blueGrey,fontSize:12))])),TextButton(onPressed:_editProfile,child:const Text('Alterar'))]),
+        Row(children:[const CircleAvatar(child:Icon(Icons.person)),const SizedBox(width:10),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('${profile!.age} anos • ${profile!.sex}',style:const TextStyle(fontWeight:FontWeight.bold)),Text('Nascimento: ${profile!.birthDate.day}/${profile!.birthDate.month}/${profile!.birthDate.year}',style:const TextStyle(color:Colors.blueGrey,fontSize:12)),
+          if(profile!.mentalHealthConditions.isNotEmpty) Text('Saúde mental: ${profile!.mentalHealthConditions.join(', ')}',style:const TextStyle(color:Colors.blueGrey,fontSize:12))])),TextButton(onPressed:_editProfile,child:const Text('Alterar'))]),
         const SizedBox(height:8),const Text('O perfil fica salvo neste aparelho e só muda quando você o editar.',style:TextStyle(fontSize:12,color:Colors.blueGrey))
       ])),
       const SizedBox(height:18),

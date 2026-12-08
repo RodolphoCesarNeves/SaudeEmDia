@@ -202,6 +202,31 @@ class PreventiveRules {
         year: now.year, dueDate: DateTime(now.year, now.month, now.day),
       ));
     }
+    // Saúde mental: usar apenas o intervalo explicitamente informado como
+    // definido pelo profissional assistente; não inferir frequência clínica.
+    if (profile.mentalHealthConditions.isNotEmpty &&
+        profile.mentalHealthLastReview != null &&
+        profile.mentalHealthFollowupMonths != null &&
+        profile.mentalHealthFollowupMonths! > 0) {
+      final interval = profile.mentalHealthFollowupMonths!;
+      var due = profile.mentalHealthLastReview!;
+      for (var i = 0; i < 120; i++) {
+        due = DateTime(due.year, due.month + interval, 1);
+        if (due.isAfter(DateTime(now.year + yearsAhead, 12, 31))) break;
+        if (!due.isBefore(DateTime(now.year, now.month, 1))) {
+          out.add(PreventiveRecord(
+            id: 'mental_health_followup_${due.year}_${due.month}',
+            title: 'Acompanhamento de saúde mental',
+            category: 'Consulta',
+            guidance: 'Condições informadas no perfil: ${profile.mentalHealthConditions.join(', ')}. Intervalo de ${interval} mês(es) registrado conforme orientação do profissional assistente. Ajuste o plano diretamente com a equipe de saúde.',
+            source: 'Plano individual de acompanhamento informado pelo paciente.',
+            year: due.year, dueDate: due,
+            specialty: 'Psiquiatria / Psicologia',
+          ));
+        }
+      }
+    }
+
     return out;
   }
 }
