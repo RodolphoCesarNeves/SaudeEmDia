@@ -5,6 +5,7 @@ import '../agenda/agenda_page.dart';
 import '../preventive/preventive_page.dart';
 import '../favorites/favorites_page.dart';
 import '../medications/medication_history_page.dart';
+import '../exams/exam_results_page.dart';
 
 class ShellPage extends StatefulWidget {
   const ShellPage({super.key});
@@ -22,6 +23,7 @@ class _ShellPageState extends State<ShellPage> {
     const PreventivePage(),
     const FavoritesPage(),
     const MedicationHistoryPage(),
+    const ExamResultsPage(),
   ];
 
   void _navigate(int index) => setState(() => selected = index);
@@ -56,6 +58,10 @@ class _ShellPageState extends State<ShellPage> {
             NavigationDestination(
               icon: Icon(Icons.medication_outlined),
               label: 'Medicamentos',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.biotech_outlined),
+              label: 'Exames',
             ),
           ],
         ),
