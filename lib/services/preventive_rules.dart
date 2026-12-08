@@ -67,6 +67,11 @@ class PreventiveRules {
           'A indicação depende de sexo, menopausa, fraturas prévias, uso de medicamentos e fatores de risco. Confirme com profissional.',
           'Avaliação clínica individual.');
       }
+      if(profile.firstDegreeBreastOvarianHistory && age>=30) {
+        add('breast_risk_review','Avaliação individual de risco mamário/hereditário','Consulta',
+          'Histórico familiar de câncer de mama/ovário em parente de primeiro grau pode exigir avaliação de risco e estratégia individual. Não iniciar mamografia ou ressonância automaticamente.',
+          'Ministério da Saúde — linha de cuidado do câncer de mama.');
+      }
       if(profile.firstDegreeColorectalHistory && age>=40) {
         add('colorectal_family','Avaliação individual do histórico familiar colorretal','Consulta',
           'Histórico familiar de primeiro grau pode antecipar e modificar a estratégia de rastreamento. A periodicidade deve ser definida pelo médico; não aplicar automaticamente o intervalo populacional.',
