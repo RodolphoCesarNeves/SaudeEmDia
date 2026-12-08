@@ -24,15 +24,18 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          import re
           path = Path("android/app/src/main/AndroidManifest.xml")
           source = path.read_text()
           permissions = [
               '    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>',
               '    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>',
           ]
-          for permission in permissions:
-              if permission.split('"')[1] not in source:
-                  source = source.replace("  <application", permission + "\\n  <application", 1)
+          missing = [p for p in permissions if p.split('"')[1] not in source]
+          if missing:
+              source = re.sub(r'(?m)^(\\s*)<application',
+                              lambda match: "\\n".join(missing) + "\\n" + match.group(0),
+                              source, count=1)
           receivers = """
                   <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"/>
                   <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
