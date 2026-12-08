@@ -19,7 +19,7 @@ class _ShellPageState extends State<ShellPage> {
   void _navigate(int index) => setState(() => selected = index);
   @override
   Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(child: IndexedStack(index: selected, children: pages)),
+    body: SafeArea(child: pages[selected]),
     bottomNavigationBar: NavigationBar(
       selectedIndex: selected,
       onDestinationSelected: _navigate,
