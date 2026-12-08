@@ -54,6 +54,16 @@ void main() {
     expect(find.text('Queixa: Check-up anual'), findsOneWidget);
     expect(find.text('Especialidade: Clínica Médica'), findsOneWidget);
 
+    final specialtyField = find.byType(TextField).last;
+    await tester.enterText(specialtyField, 'Cardiologia');
+    await tester.pumpAndSettle();
+    expect(find.text('Nenhum exame encontrado para os filtros selecionados.'), findsOneWidget);
+    await tester.enterText(specialtyField, 'Clínica Médica');
+    await tester.pumpAndSettle();
+    expect(find.text('Queixa: Check-up anual'), findsOneWidget);
+    await tester.enterText(specialtyField, '');
+    await tester.pumpAndSettle();
+
     final searchField = find.byType(TextField).first;
     await tester.enterText(searchField, 'sem resultado');
     await tester.pumpAndSettle();
