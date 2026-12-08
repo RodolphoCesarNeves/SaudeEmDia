@@ -23,4 +23,21 @@ void main(){
       firstDegreeColorectalHistory:false,firstDegreeProstateHistory:true,firstDegreeBreastOvarianHistory:false,highRiskSkin:false);
     expect(PreventiveRules.generate(profile).any((r)=>r.id.startsWith('prostate_')),isFalse);
   });
+  test('ectasia renal gera lembrete de avaliação renal individualizada',(){
+    final p=PreventiveProfile(birthDate:DateTime(1980,1,1),sex:'Não informado',hasCervix:false,hasProstate:false,
+      firstDegreeColorectalHistory:false,firstDegreeProstateHistory:false,firstDegreeBreastOvarianHistory:false,highRiskSkin:false,
+      hasRenalEctasia:true);
+    final records=PreventiveRules.generate(p);
+    expect(records.any((r)=>r.id.startsWith('renal_review_')),isTrue);
+    expect(records.firstWhere((r)=>r.id.startsWith('renal_review_')).guidance,contains('não define DRC'));
+  });
+  test('antecedente pessoal ou familiar de câncer gera revisão individual sem prescrever exame',(){
+    final p=PreventiveProfile(birthDate:DateTime(1980,1,1),sex:'Não informado',hasCervix:false,hasProstate:false,
+      firstDegreeColorectalHistory:false,firstDegreeProstateHistory:false,firstDegreeBreastOvarianHistory:false,highRiskSkin:false,
+      personalCancerHistory:true,personalCancerType:'pele',firstDegreeCancerHistory:true,familyCancerType:'mama - mãe');
+    final records=PreventiveRules.generate(p);
+    expect(records.any((r)=>r.id.startsWith('oncology_followup_')),isTrue);
+    expect(records.any((r)=>r.id.startsWith('family_cancer_review_')),isTrue);
+  });
+
 }
