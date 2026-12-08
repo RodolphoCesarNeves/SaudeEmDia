@@ -55,3 +55,19 @@ Referências oficiais (revisar periodicamente):
 
 ## Limitações da versão
 O calendário é um MVP educativo e não substitui protocolo validado por responsável clínico. Ainda não há coleta de datas/resultados prévios por exame para recalcular todos os intervalos individualmente, notificações locais ativas, banco cifrado, backend ou sincronização familiar. Antes de produção, requer revisão por profissional de saúde, testes clínicos/UX e adequação LGPD.
+
+
+## Perfil clínico ampliado (dezembro/2026)
+
+O perfil preventivo permite registrar ectasia/alteração estrutural renal, antecedente pessoal de câncer, câncer em familiar de primeiro grau e doença renal crônica familiar. Esses dados criam lembretes para revisão clínica individualizada; não determinam automaticamente exames ou periodicidades. Ectasia renal isolada não significa, por si só, doença renal crônica. A frequência deve considerar causa, sintomas, função renal, albuminúria, imagem e avaliação médica.
+
+A tela Encontrar atendimento consulta estabelecimentos CNES, não uma lista nominal validada de médicos. A base CNES não confirma convênios particulares nem disponibilidade. A busca de profissionais por especialidade e filtro de planos permanece pendente de integração específica e validação da fonte de dados.
+
+
+## Ceratocone, oncologia e vacinação
+
+- Perfil pode registrar ceratocone, olho afetado, progressão documentada, alergia ocular, hábito de coçar os olhos e data da última avaliação. O calendário propõe intervalos de referência ajustados por idade e risco (3, 4, 6 ou 12 meses), que precisam ser confirmados pelo oftalmologista; não substituem topografia/tomografia nem decisão clínica.
+- Para antecedente pessoal de câncer, o perfil registra sítio, estágio, ano do diagnóstico, tratamento atual, imunossupressão, última consulta e intervalo definido pela equipe. O app agenda consultas somente quando o intervalo foi informado como prescrito pela equipe assistente; não inventa exames específicos para cada tumor.
+- O calendário vacinal cria lembretes por faixa etária; registra a última dose de COVID-19 e influenza; sugere conferência de COVID-19 a cada 6 meses para pessoas com 60 anos ou mais ou imunocomprometidas, e influenza anual para pessoas com 60 anos ou mais, conforme PNI 2026. Também alerta para revisão especializada durante tratamento oncológico/imunossupressão. Doses e reforços devem ser conferidos na carteira e no PNI; vacinas vivas podem ter contraindicações em imunossuprimidos. Registros individuais de dose podem ser adicionados como itens do tipo “Vacina”.
+
+Fontes de referência: Calendário Nacional de Vacinação 2026 (Ministério da Saúde) e orientações do INCA para seguimento específico por tipo de câncer. As regras devem ser atualizadas quando houver nova versão oficial.

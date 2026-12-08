@@ -23,4 +23,94 @@ void main(){
       firstDegreeColorectalHistory:false,firstDegreeProstateHistory:true,firstDegreeBreastOvarianHistory:false,highRiskSkin:false);
     expect(PreventiveRules.generate(profile).any((r)=>r.id.startsWith('prostate_')),isFalse);
   });
+  test('ectasia renal gera lembrete de avaliação renal individualizada',(){
+    final p=PreventiveProfile(birthDate:DateTime(1980,1,1),sex:'Não informado',hasCervix:false,hasProstate:false,
+      firstDegreeColorectalHistory:false,firstDegreeProstateHistory:false,firstDegreeBreastOvarianHistory:false,highRiskSkin:false,
+      hasRenalEctasia:true);
+    final records=PreventiveRules.generate(p);
+    expect(records.any((r)=>r.id.startsWith('renal_review_')),isTrue);
+    expect(records.firstWhere((r)=>r.id.startsWith('renal_review_')).guidance,contains('não define DRC'));
+  });
+  test('antecedente pessoal ou familiar de câncer gera revisão individual sem prescrever exame',(){
+    final p=PreventiveProfile(birthDate:DateTime(1980,1,1),sex:'Não informado',hasCervix:false,hasProstate:false,
+      firstDegreeColorectalHistory:false,firstDegreeProstateHistory:false,firstDegreeBreastOvarianHistory:false,highRiskSkin:false,
+      personalCancerHistory:true,personalCancerType:'pele',firstDegreeCancerHistory:true,familyCancerType:'mama - mãe');
+    final records=PreventiveRules.generate(p);
+    expect(records.any((r)=>r.id.startsWith('oncology_followup_')),isTrue);
+    expect(records.any((r)=>r.id.startsWith('family_cancer_review_')),isTrue);
+  });
+
+  test('ceratocone usa intervalo mais curto quando há progressão documentada', () {
+    final now = DateTime.now();
+    final p = PreventiveProfile(
+      birthDate: DateTime(now.year - 30, 1, 1), sex: 'Não informado',
+      hasCervix: false, hasProstate: false,
+      firstDegreeColorectalHistory: false, firstDegreeProstateHistory: false,
+      firstDegreeBreastOvarianHistory: false, highRiskSkin: false,
+      hasKeratoconus: true, keratoconusProgression: true,
+      keratoconusEye: 'Ambos', keratoconusLastReview: DateTime(now.year, now.month, 1),
+    );
+    final records = PreventiveRules.generate(p);
+    final next = records.firstWhere((r) => r.id.startsWith('keratoconus_20'));
+    expect(next.dueDate, DateTime(now.year, now.month + 3, 1));
+    expect(next.guidance, contains('3 meses'));
+  });
+
+  test('perfil de 60 anos ou mais recebe revisão vacinal conforme PNI', () {
+    final p = PreventiveProfile(
+      birthDate: DateTime(DateTime.now().year - 65, 1, 1), sex: 'Não informado',
+      hasCervix: false, hasProstate: false,
+      firstDegreeColorectalHistory: false, firstDegreeProstateHistory: false,
+      firstDegreeBreastOvarianHistory: false, highRiskSkin: false,
+    );
+    final records = PreventiveRules.generate(p);
+    final vaccine = records.firstWhere((r) => r.id.startsWith('vaccine_review_'));
+    expect(vaccine.title, contains('60 anos'));
+    expect(vaccine.guidance, contains('influenza'));
+  });
+
+  test('agenda oncológica respeita intervalo informado pela equipe assistente', () {
+    final now = DateTime.now();
+    final last = DateTime(now.year, now.month - 1, 1);
+    final p = PreventiveProfile(
+      birthDate: DateTime(1970, 1, 1), sex: 'Não informado',
+      hasCervix: false, hasProstate: false,
+      firstDegreeColorectalHistory: false, firstDegreeProstateHistory: false,
+      firstDegreeBreastOvarianHistory: false, highRiskSkin: false,
+      personalCancerHistory: true, personalCancerSite: 'Mama',
+      personalCancerStage: 'II', personalCancerLastFollowup: last,
+      personalCancerFollowupMonths: 3,
+    );
+    final records = PreventiveRules.generate(p);
+    expect(records.any((r) => r.id.startsWith('oncology_followup_')), isTrue);
+    expect(records.firstWhere((r) => r.id.startsWith('oncology_followup_')).title, contains('Mama'));
+  });
+
+  test('imunossupressão agenda conferência da dose COVID-19 após 6 meses', () {
+    final now = DateTime.now();
+    final last = DateTime(now.year, now.month - 8, 10);
+    final p = PreventiveProfile(
+      birthDate: DateTime(now.year - 35, 1, 1), sex: 'Não informado',
+      hasCervix: false, hasProstate: false,
+      firstDegreeColorectalHistory: false, firstDegreeProstateHistory: false,
+      firstDegreeBreastOvarianHistory: false, highRiskSkin: false,
+      immunosuppressed: true, lastCovidVaccine: last,
+    );
+    final records = PreventiveRules.generate(p);
+    expect(records.any((r) => r.id.startsWith('covid_vaccine_due_')), isTrue);
+  });
+
+  test('vacina influenza anual não é repetida se já registrada no ano', () {
+    final now = DateTime.now();
+    final p = PreventiveProfile(
+      birthDate: DateTime(now.year - 65, 1, 1), sex: 'Não informado',
+      hasCervix: false, hasProstate: false,
+      firstDegreeColorectalHistory: false, firstDegreeProstateHistory: false,
+      firstDegreeBreastOvarianHistory: false, highRiskSkin: false,
+      lastInfluenzaVaccine: DateTime(now.year, 3, 10),
+    );
+    final records = PreventiveRules.generate(p);
+    expect(records.any((r) => r.id.startsWith('influenza_vaccine_')), isFalse);
+  });
+
 }

@@ -40,6 +40,21 @@ class _PreventivePageState extends State<PreventivePage> {
     var cervix=current?.hasCervix??true, prostate=current?.hasProstate??false;
     var colorectal=current?.firstDegreeColorectalHistory??false, prostateFamily=current?.firstDegreeProstateHistory??false;
     var breastFamily=current?.firstDegreeBreastOvarianHistory??false, skin=current?.highRiskSkin??false;
+    var renal=current?.hasRenalEctasia??false, personalCancer=current?.personalCancerHistory??false;
+    var familyCancer=current?.firstDegreeCancerHistory??false, familyKidney=current?.firstDegreeKidneyDiseaseHistory??false;
+    var personalCancerType=current?.personalCancerType??'', familyCancerType=current?.familyCancerType??'';
+    var hasKeratoconus=current?.hasKeratoconus??false;
+    var keratoconusProgression=current?.keratoconusProgression??false;
+    var ocularAllergy=current?.ocularAllergy??false, eyeRubbing=current?.eyeRubbing??false;
+    var keratoconusEye=current?.keratoconusEye??'Não informado';
+    var keratoconusLastReview=current?.keratoconusLastReview;
+    var cancerSite=current?.personalCancerSite??'', cancerStage=current?.personalCancerStage??'';
+    var cancerDiagnosisYear=current?.personalCancerDiagnosisYear;
+    var cancerLastFollowup=current?.personalCancerLastFollowup;
+    var cancerFollowupMonths=current?.personalCancerFollowupMonths;
+    var cancerTreatment=current?.undergoingCancerTreatment??false;
+    var immunosuppressed=current?.immunosuppressed??false;
+    var lastCovidVaccine=current?.lastCovidVaccine, lastInfluenzaVaccine=current?.lastInfluenzaVaccine;
     final ok=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setD)=>AlertDialog(
       title:const Text('Perfil preventivo'),
       content:SizedBox(width:420,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
@@ -52,6 +67,32 @@ class _PreventivePageState extends State<PreventivePage> {
         CheckboxListTile(contentPadding:EdgeInsets.zero,title:const Text('Câncer colorretal em familiar de 1º grau'),value:colorectal,onChanged:(v)=>setD(()=>colorectal=v??false)),
         CheckboxListTile(contentPadding:EdgeInsets.zero,title:const Text('Câncer de próstata em pai ou irmão'),value:prostateFamily,onChanged:(v)=>setD(()=>prostateFamily=v??false)),
         CheckboxListTile(contentPadding:EdgeInsets.zero,title:const Text('Câncer de mama/ovário em familiar de 1º grau'),value:breastFamily,onChanged:(v)=>setD(()=>breastFamily=v??false)),
+        CheckboxListTile(contentPadding:EdgeInsets.zero,title:const Text('Ectasia renal ou outra alteração estrutural dos rins'),value:renal,onChanged:(v)=>setD(()=>renal=v??false)),
+        CheckboxListTile(contentPadding:EdgeInsets.zero,title:const Text('Já tive câncer'),value:personalCancer,onChanged:(v)=>setD(()=>personalCancer=v??false)),
+        if(personalCancer) ...[
+          TextFormField(initialValue:personalCancerType,decoration:const InputDecoration(labelText:'Tipo de câncer (opcional)'),onChanged:(v)=>personalCancerType=v),
+          DropdownButtonFormField<String>(initialValue:cancerSite.isEmpty?null:cancerSite,decoration:const InputDecoration(labelText:'Localização do câncer'),hint:const Text('Selecione o local'),items:['Mama','Próstata','Colorretal','Pele','Pulmão','Colo do útero','Rim','Bexiga','Tireoide','Estômago','Outro'].map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:(v)=>setD(()=>cancerSite=v??'')),
+          TextFormField(initialValue:cancerStage,decoration:const InputDecoration(labelText:'Estágio, se conhecido'),onChanged:(v)=>cancerStage=v),
+          TextFormField(initialValue:cancerDiagnosisYear?.toString()??'',keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Ano do diagnóstico'),onChanged:(v)=>cancerDiagnosisYear=int.tryParse(v)),
+          CheckboxListTile(contentPadding:EdgeInsets.zero,title:const Text('Estou em tratamento oncológico atualmente'),value:cancerTreatment,onChanged:(v)=>setD(()=>cancerTreatment=v??false)),
+          CheckboxListTile(contentPadding:EdgeInsets.zero,title:const Text('Tenho imunossupressão'),value:immunosuppressed,onChanged:(v)=>setD(()=>immunosuppressed=v??false)),
+          ListTile(contentPadding:EdgeInsets.zero,title:const Text('Última dose de COVID-19'),subtitle:Text(lastCovidVaccine==null?'Não informada':'${lastCovidVaccine!.day}/${lastCovidVaccine!.month}/${lastCovidVaccine!.year}'),trailing:const Icon(Icons.event),onTap:() async {final d=await showDatePicker(context:ctx,initialDate:lastCovidVaccine??DateTime.now(),firstDate:DateTime(2020),lastDate:DateTime.now());if(d!=null)setD(()=>lastCovidVaccine=d);}),
+          ListTile(contentPadding:EdgeInsets.zero,title:const Text('Última dose de influenza'),subtitle:Text(lastInfluenzaVaccine==null?'Não informada':'${lastInfluenzaVaccine!.day}/${lastInfluenzaVaccine!.month}/${lastInfluenzaVaccine!.year}'),trailing:const Icon(Icons.event),onTap:() async {final d=await showDatePicker(context:ctx,initialDate:lastInfluenzaVaccine??DateTime.now(),firstDate:DateTime(2000),lastDate:DateTime.now());if(d!=null)setD(()=>lastInfluenzaVaccine=d);}),
+          ListTile(contentPadding:EdgeInsets.zero,title:const Text('Data da última consulta oncológica'),subtitle:Text(cancerLastFollowup==null?'Não informada':'${cancerLastFollowup!.day}/${cancerLastFollowup!.month}/${cancerLastFollowup!.year}'),trailing:const Icon(Icons.event),onTap:() async {final d=await showDatePicker(context:ctx,initialDate:cancerLastFollowup??DateTime.now(),firstDate:DateTime(1980),lastDate:DateTime.now());if(d!=null)setD(()=>cancerLastFollowup=d);}),
+          DropdownButtonFormField<int>(initialValue:cancerFollowupMonths,decoration:const InputDecoration(labelText:'Intervalo definido pelo oncologista'),hint:const Text('Não informado'),items:[3,6,12,24].map((v)=>DropdownMenuItem(value:v,child:Text('$v meses'))).toList(),onChanged:(v)=>setD(()=>cancerFollowupMonths=v)),
+          const Text('O aplicativo só agenda esse intervalo se ele tiver sido definido pela equipe assistente. Não escolhe exames oncológicos automaticamente.',style:TextStyle(fontSize:11,color:Colors.blueGrey)),
+        ],
+        CheckboxListTile(contentPadding:EdgeInsets.zero,title:const Text('Câncer em familiar de primeiro grau'),value:familyCancer,onChanged:(v)=>setD(()=>familyCancer=v??false)),
+        if(familyCancer) TextField(decoration:const InputDecoration(labelText:'Tipo de câncer e parentesco (opcional)'),controller:TextEditingController(text:familyCancerType)..selection=TextSelection.collapsed(offset:familyCancerType.length),onChanged:(v)=>familyCancerType=v),
+        CheckboxListTile(contentPadding:EdgeInsets.zero,title:const Text('Doença renal crônica em familiar de primeiro grau'),value:familyKidney,onChanged:(v)=>setD(()=>familyKidney=v??false)),
+        CheckboxListTile(contentPadding:EdgeInsets.zero,title:const Text('Tenho ceratocone diagnosticado'),value:hasKeratoconus,onChanged:(v)=>setD(()=>hasKeratoconus=v??false)),
+        if(hasKeratoconus) ...[
+          DropdownButtonFormField<String>(initialValue:keratoconusEye,decoration:const InputDecoration(labelText:'Olho afetado'),items:['Direito','Esquerdo','Ambos','Não informado'].map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:(v)=>setD(()=>keratoconusEye=v??keratoconusEye)),
+          CheckboxListTile(contentPadding:EdgeInsets.zero,title:const Text('Progressão documentada pelo oftalmologista'),value:keratoconusProgression,onChanged:(v)=>setD(()=>keratoconusProgression=v??false)),
+          CheckboxListTile(contentPadding:EdgeInsets.zero,title:const Text('Alergia ocular'),value:ocularAllergy,onChanged:(v)=>setD(()=>ocularAllergy=v??false)),
+          CheckboxListTile(contentPadding:EdgeInsets.zero,title:const Text('Hábito de coçar os olhos'),value:eyeRubbing,onChanged:(v)=>setD(()=>eyeRubbing=v??false)),
+          ListTile(contentPadding:EdgeInsets.zero,title:const Text('Data da última avaliação oftalmológica'),subtitle:Text(keratoconusLastReview==null?'Não informada':'${keratoconusLastReview!.day}/${keratoconusLastReview!.month}/${keratoconusLastReview!.year}'),trailing:const Icon(Icons.event),onTap:() async {final d=await showDatePicker(context:ctx,initialDate:keratoconusLastReview??DateTime.now(),firstDate:DateTime(1980),lastDate:DateTime.now());if(d!=null)setD(()=>keratoconusLastReview=d);}),
+        ],
         CheckboxListTile(contentPadding:EdgeInsets.zero,title:const Text('Risco aumentado de câncer de pele'),value:skin,onChanged:(v)=>setD(()=>skin=v??false)),
       ]))),
       actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancelar')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Salvar perfil'))],
@@ -59,7 +100,7 @@ class _PreventivePageState extends State<PreventivePage> {
     if(ok!=true)return;
     final p=PreventiveProfile(birthDate:birth,sex:sex,hasCervix:cervix,hasProstate:prostate,
       firstDegreeColorectalHistory:colorectal,firstDegreeProstateHistory:prostateFamily,
-      firstDegreeBreastOvarianHistory:breastFamily,highRiskSkin:skin);
+      firstDegreeBreastOvarianHistory:breastFamily,highRiskSkin:skin,hasRenalEctasia:renal,personalCancerHistory:personalCancer,firstDegreeCancerHistory:familyCancer,firstDegreeKidneyDiseaseHistory:familyKidney,personalCancerType:personalCancerType,familyCancerType:familyCancerType,hasKeratoconus:hasKeratoconus,keratoconusProgression:keratoconusProgression,ocularAllergy:ocularAllergy,eyeRubbing:eyeRubbing,keratoconusEye:keratoconusEye,keratoconusLastReview:keratoconusLastReview,personalCancerSite:cancerSite,personalCancerStage:cancerStage,personalCancerDiagnosisYear:cancerDiagnosisYear,personalCancerLastFollowup:cancerLastFollowup,personalCancerFollowupMonths:cancerFollowupMonths,undergoingCancerTreatment:cancerTreatment,immunosuppressed:immunosuppressed,lastCovidVaccine:lastCovidVaccine,lastInfluenzaVaccine:lastInfluenzaVaccine);
     await repo.saveProfile(p);
     // Preserve status, date and user edits for records already generated.
     _reconcile(p,records);
@@ -89,7 +130,7 @@ class _PreventivePageState extends State<PreventivePage> {
     final title=TextEditingController(), guidance=TextEditingController(), place=TextEditingController(), professional=TextEditingController();
     var date=DateTime(selectedYear,DateTime.now().month,DateTime.now().day);var category='Exame';
     final ok=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setD)=>AlertDialog(title:const Text('Novo exame ou consulta'),content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-      TextField(controller:title,decoration:const InputDecoration(labelText:'Nome')),
+      TextField(controller:title,decoration:InputDecoration(labelText:category=='Vacina'?'Nome da vacina':'Nome')),
       DropdownButtonFormField<String>(initialValue:category,items:['Exame','Consulta','Vacina'].map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:(v)=>setD(()=>category=v??category)),
       TextField(controller:guidance,decoration:const InputDecoration(labelText:'Observações'),maxLines:2),
       TextField(controller:professional,decoration:const InputDecoration(labelText:'Médico / profissional')),
@@ -112,7 +153,7 @@ class _PreventivePageState extends State<PreventivePage> {
       ])),
       const SizedBox(height:18),
       Row(children:[Expanded(child:Text('Registros por ano',style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.bold))),IconButton(onPressed:_addManual,icon:const Icon(Icons.add_circle_outline),tooltip:'Adicionar registro')]),
-      SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:years.map((y)=>Padding(padding:const EdgeInsets.only(right:8),child:ChoiceChip(label:Text('$y'),selected:y==selectedYear,onSelected:(_)=>setState(()=>selectedYear=y))).toList())),
+      SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:years.map((y)=>Padding(padding:const EdgeInsets.only(right:8),child:ChoiceChip(label:Text('$y'),selected:y==selectedYear,onSelected:(_)=>setState(()=>selectedYear=y)))).toList())),
       const SizedBox(height:12),
       if(yearRecords.isEmpty)Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(18)),child:const Text('Nenhum registro para este ano. Configure seu perfil ou adicione um exame/consulta.')),
       ...yearRecords.map(_recordCard),
