@@ -28,3 +28,30 @@ flutter build apk --release
 
 ## Limitações e segurança
 Os convênios devem ser confirmados por clínica ou operadora e exibidos com fonte e data de verificação. Não tratar ausência de informação como "não aceita". Protocolos preventivos precisam ser versionados e clinicamente revisados. Dados pessoais e de saúde exigem controles LGPD, criptografia e políticas de acesso antes de produção.
+
+
+## Perfil preventivo e lembretes por ano (v0.2)
+- Data de nascimento persistida localmente; idade calculada automaticamente.
+- Sexo cadastrado e características relevantes (colo do útero/próstata) para evitar regras inadequadas.
+- Fatores de risco familiares opcionais.
+- Recomendações geradas por ano, com fonte/orientação, situação pendente/realizada/não realizada.
+- Edição, exclusão e status dos registros; exclusões de recomendações geradas ficam registradas localmente.
+- Agenda de consultas com persistência local, edição, exclusão e alteração de status.
+- Os dados do perfil e dos registros são armazenados no aparelho via SharedPreferences nesta versão; ainda não há criptografia específica nem sincronização entre dispositivos.
+
+## Cuidados clínicos adotados
+As frequências fornecidas como exemplos não são todas recomendações universais. O app evita criar obrigação anual para hemograma, glicemia, colesterol, ECG, PSA, ultrassom ou endoscopia em pessoas assintomáticas. Os lembretes são prompts para conversar com a equipe de saúde e devem considerar sintomas, resultados anteriores, histórico familiar e fatores de risco.
+- Rastreamento colorretal de risco padrão: FIT bienal entre 50 e 75 anos; FIT positivo requer investigação por colonoscopia. Pessoas com história familiar ou outros fatores de risco ficam fora da regra automática e precisam de avaliação individual.
+- Colo do útero: DNA-HPV primário para pessoas com colo do útero entre 25 e 64 anos, intervalo de 5 anos após resultado negativo, conforme implantação local.
+- Mama: rastreamento populacional SUS com mamografia bienal entre 50 e 74 anos; alto risco e sintomas seguem avaliação individual.
+- Próstata: não criar PSA anual obrigatório; decisão compartilhada e individualizada.
+
+Referências oficiais (revisar periodicamente):
+- Nota Técnica Conjunta nº 399/2026 (FIT, elegibilidade 50–75 e periodicidade bienal): https://www.gov.br/saude/pt-br/centrais-de-conteudo/publicacoes/notas-tecnicas/2026/nota-tecnica-conjunta-no-399-2026-depros-saps-decan-saes-ms.pdf
+- Diretrizes Brasileiras de Rastreamento Colorretal: https://www.gov.br/saude/pt-br/assuntos/pcdt/c/cancer-de-colon-e-reto.pdf/view
+- DNA-HPV: https://www.gov.br/saude/pt-br/assuntos/pcdt/c/cancer-de-colo-do-utero-parte-i/view
+- Mamografia: https://www.gov.br/inca/pt-br/assuntos/noticias/2025/ministerio-da-saude-padroniza-informacoes-para-acesso-ao-exame-de-mamografia-no-sus
+- Próstata: https://www.gov.br/saude/pt-br/assuntos/pcdt/a/adenocarcinoma-prostata.pdf
+
+## Limitações da versão
+O calendário é um MVP educativo e não substitui protocolo validado por responsável clínico. Ainda não há coleta de datas/resultados prévios por exame para recalcular todos os intervalos individualmente, notificações locais ativas, banco cifrado, backend ou sincronização familiar. Antes de produção, requer revisão por profissional de saúde, testes clínicos/UX e adequação LGPD.
