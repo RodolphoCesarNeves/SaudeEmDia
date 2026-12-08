@@ -124,4 +124,36 @@ void main(){
     final records = PreventiveRules.generate(profile);
     expect(records.any((r) => r.year >= now.year + 6), isTrue);
   });
+
+  test('mental health follow-up is generated only with clinician-defined interval', () {
+    final now=DateTime.now();
+    final profile=PreventiveProfile(
+      birthDate:DateTime(now.year-32,1,1),sex:'Não informado',
+      hasCervix:false,hasProstate:false,
+      firstDegreeColorectalHistory:false,firstDegreeProstateHistory:false,
+      firstDegreeBreastOvarianHistory:false,highRiskSkin:false,
+      mentalHealthConditions:['Ansiedade','TDAH'],
+      mentalHealthLastReview:DateTime(now.year,now.month-1,1),
+      mentalHealthFollowupMonths:3,
+    );
+    final records=PreventiveRules.generate(profile);
+    final followup=records.where((r)=>r.id.startsWith('mental_health_followup_'));
+    expect(followup,isNotEmpty);
+    expect(followup.first.guidance,contains('Ansiedade, TDAH'));
+    expect(followup.first.specialty,'Psiquiatria / Psicologia');
+  });
+
+  test('mental health conditions alone do not invent a follow-up interval', () {
+    final now=DateTime.now();
+    final profile=PreventiveProfile(
+      birthDate:DateTime(now.year-32,1,1),sex:'Não informado',
+      hasCervix:false,hasProstate:false,
+      firstDegreeColorectalHistory:false,firstDegreeProstateHistory:false,
+      firstDegreeBreastOvarianHistory:false,highRiskSkin:false,
+      mentalHealthConditions:['Depressão'],
+    );
+    expect(PreventiveRules.generate(profile).any((r)=>r.id.startsWith('mental_health_followup_')),isFalse);
+    final restored=PreventiveProfile.fromJson(profile.toJson());
+    expect(restored.mentalHealthConditions,['Depressão']);
+  });
 }
