@@ -98,7 +98,7 @@ class ExamResultParser {
         if (entry.key == 'Hemoglobina' && normalized.contains('hemoglobina glicada')) continue;
         RegExpMatch? aliasMatch;
         for (final candidate in entry.value.map(_normalize)) {
-          final pattern = RegExp('(^|[^a-z0-9])(${RegExp.escape(candidate)})(?=$|[^a-z0-9])');
+          final pattern = RegExp(r'(^|[^a-z0-9])(' + RegExp.escape(candidate) + r')(?=$|[^a-z0-9])');
           aliasMatch = pattern.firstMatch(normalized);
           if (aliasMatch != null) break;
         }
