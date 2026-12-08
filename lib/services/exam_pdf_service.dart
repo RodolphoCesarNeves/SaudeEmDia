@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:syncfusion_flutter_pdf/pdf.dart';
+import 'package:read_pdf_text/read_pdf_text.dart';
 
 class ImportedExamPdf {
   final String path;
@@ -26,22 +26,10 @@ class ExamPdfService {
     final path='${folder.path}/${DateTime.now().microsecondsSinceEpoch}_$safeName';
     await File(path).writeAsBytes(bytes,flush:true);
     String extracted='';
-    try {
-      final document=PdfDocument(inputBytes:bytes);
-      try { extracted=PdfTextExtractor(document).extractText(layoutText:true); }
-      finally { document.dispose(); }
-    } catch (_) {
-      // O arquivo continua anexado; a leitura integral pode ser feita no leitor PDF.
-      extracted='';
+    if(Platform.isAndroid || Platform.isIOS) {
+      try { extracted=await ReadPdfText.getPDFtext(path); } catch (_) { extracted=''; }
     }
     return ImportedExamPdf(path:path,fileName:selected.name,extractedText:extracted);
-  }
-
-  Future<void> open(String path) async {
-    if(path.isEmpty || !await File(path).exists()) {
-      throw const FileSystemException('O PDF não está disponível no armazenamento do aplicativo.');
-    }
-    // OpenFilex is invoked by the UI to avoid coupling the PDF service to platform UI.
   }
 
   Future<void> delete(String path) async {
