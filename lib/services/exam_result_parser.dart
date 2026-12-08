@@ -94,18 +94,35 @@ class ExamResultParser {
       final normalized=_normalize(lines[i]);
       for(final entry in _aliases.entries) {
         if(found.containsKey(entry.key))continue;
-        final alias=entry.value.map(_normalize).firstWhere(
-          (a)=>normalized.contains(a),orElse:()=> '');
-        if(alias.isEmpty)continue;
-        final position=normalized.indexOf(alias)+alias.length;
+        if(entry.key=='Hemoglobina' && normalized.contains('hemoglobina glicada'))continue;
+        RegExpMatch? aliasMatch;
+        for(final candidate in entry.value.map(_normalize)) {
+          final pattern=RegExp('(^|[^a-z0-9])(${RegExp.escape(candidate)})(?=$|[^a-z0-9])');
+          aliasMatch=pattern.firstMatch(normalized);
+          if(aliasMatch!=null)break;
+        }
+        if(aliasMatch==null)continue;
+        final position=aliasMatch.start+aliasMatch.group(1)!.length+aliasMatch.group(2)!.length;
         var tail=lines[i].substring(position);
         if(tail.trim().isEmpty && i+1<lines.length)tail=lines[i+1];
         final match=RegExp(r'[-+]?\d+(?:[.,]\d+)?').firstMatch(tail);
         if(match==null)continue;
         final unitMatch=RegExp(r'^\s*([%a-zA-Zµμ/]+)').firstMatch(tail.substring(match.end));
+        var resultValue=match.group(0)!.replaceAll(',','.');
+        if(['Leucócitos','Hemácias','Plaquetas'].contains(entry.key) &&
+            RegExp(r'^\d{1,3}(?:\.\d{3})+
+          unit:unitMatch?.group(1)??'',referenceRange:'');
+      }
+    }
+    return found.values.toList();
+  }
+}
+).hasMatch(resultValue)) {
+          resultValue=resultValue.replaceAll('.','');
+        }
         found[entry.key]=ExamAnalyteResult(
           id:'analyte_${entry.key.hashCode}_$i',name:entry.key,
-          value:match.group(0)!.replaceAll(',','.'),
+          value:resultValue,
           unit:unitMatch?.group(1)??'',referenceRange:'');
       }
     }
