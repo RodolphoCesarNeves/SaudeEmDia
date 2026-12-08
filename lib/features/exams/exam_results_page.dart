@@ -70,7 +70,7 @@ class _ExamResultsPageState extends State<ExamResultsPage> {
     final saved=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setD)=>AlertDialog(
       title:Text(old==null?'Cadastrar resultado de exame':'Editar resultado de exame'),
       content:SizedBox(width:480,child:Form(key:formKey,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-        DropdownButtonFormField<String>(value:category,decoration:const InputDecoration(labelText:'Categoria'),items:ExamCatalog.categories.map((v)=>DropdownMenuItem(value:v,child:Text(v,overflow:TextOverflow.ellipsis))).toList(),onChanged:(v)=>setD(()=>{category=v??category,exam=ExamCatalog.examsIn(v??category).first})),
+        DropdownButtonFormField<String>(value:category,decoration:const InputDecoration(labelText:'Categoria'),items:ExamCatalog.categories.map((v)=>DropdownMenuItem(value:v,child:Text(v,overflow:TextOverflow.ellipsis))).toList(),onChanged:(v)=>setD((){category=v??category;exam=ExamCatalog.examsIn(category).first;})),
         DropdownButtonFormField<String>(value:exam,decoration:const InputDecoration(labelText:'Tipo de exame'),isExpanded:true,items:ExamCatalog.examsIn(category).map((v)=>DropdownMenuItem(value:v,child:Text(v,overflow:TextOverflow.ellipsis))).toList(),onChanged:(v)=>setD(()=>exam=v??exam)),
         TextFormField(controller:complaint,decoration:const InputDecoration(labelText:'Queixa / motivo do exame'),validator:(v)=>v==null||v.trim().isEmpty?'Informe o motivo ou queixa':null),
         TextFormField(controller:specialty,decoration:const InputDecoration(labelText:'Especialidade que solicitou o exame'),validator:(v)=>v==null||v.trim().isEmpty?'Informe a especialidade':null),
@@ -142,9 +142,10 @@ class _ExamResultsPageState extends State<ExamResultsPage> {
     final selectedChartType=chartExam=='Todos'?(examFilter!='Todos'?examFilter:(chartTypes.isEmpty?'':chartTypes.first)):chartExam;
     final chartRecords=records.where((r)=>r.examType==selectedChartType).toList()..sort((a,b)=>a.performedAt.compareTo(b.performedAt));
     final analyteNames=chartRecords.expand((r)=>r.results.map((a)=>a.name)).toSet().toList()..sort();
-    if(chartAnalyte.isEmpty&&analyteNames.isNotEmpty){chartAnalyte=analyteNames.first;}
+    final effectiveAnalyte=analyteNames.contains(chartAnalyte)?chartAnalyte:(analyteNames.isEmpty?'':analyteNames.first);
     final points=<_ChartPoint>[];
-    for(final r in chartRecords){for(final a in r.results){if(a.name==chartAnalyte&&a.numericValue!=null){points.add(_ChartPoint(_date(r.performedAt),a.numericValue!,a.unit));}}}
+    for(final r in chartRecords){for(final a in r.results){if(a.name==effectiveAnalyte&&a.numericValue!=null){points.add(_ChartPoint(_date(r.performedAt),a.numericValue!,a.unit));}}}
+    final mixedUnits=points.map((p)=>p.unit).toSet().length>1;
     return Scaffold(
       appBar:AppBar(title:const Text('Resultados de exames'),actions:[IconButton(onPressed:_chooseDateRange,icon:const Icon(Icons.date_range),tooltip:'Filtrar por período')]),
       body:loading?const Center(child:CircularProgressIndicator()):ListView(padding:const EdgeInsets.all(16),children:[
@@ -153,22 +154,24 @@ class _ExamResultsPageState extends State<ExamResultsPage> {
         Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Text('Evolução dos resultados',style:Theme.of(context).textTheme.titleMedium),
           const SizedBox(height:8),
-          DropdownButtonFormField<String>(value:chartTypes.contains(selectedChartType)?selectedChartType:null,decoration:const InputDecoration(labelText:'Tipo de exame para o gráfico'),items:chartTypes.map((v)=>DropdownMenuItem(value:v,child:Text(v,overflow:TextOverflow.ellipsis))).toList(),onChanged:(v)=>setState(()=>{chartExam=v??'Todos',chartAnalyte=''})),
-          if(analyteNames.isNotEmpty)DropdownButtonFormField<String>(value:analyteNames.contains(chartAnalyte)?chartAnalyte:analyteNames.first,decoration:const InputDecoration(labelText:'Marcador / resultado'),items:analyteNames.map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:(v)=>setState(()=>chartAnalyte=v??'')),
-          if(points.isNotEmpty) ...[
+          DropdownButtonFormField<String>(value:chartTypes.contains(selectedChartType)?selectedChartType:null,decoration:const InputDecoration(labelText:'Tipo de exame para o gráfico'),items:chartTypes.map((v)=>DropdownMenuItem(value:v,child:Text(v,overflow:TextOverflow.ellipsis))).toList(),onChanged:(v)=>setState((){chartExam=v??'Todos';chartAnalyte='';})),
+          if(analyteNames.isNotEmpty)DropdownButtonFormField<String>(value:effectiveAnalyte,decoration:const InputDecoration(labelText:'Marcador / resultado'),items:analyteNames.map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:(v)=>setState(()=>chartAnalyte=v??'')),
+          if(points.isNotEmpty && mixedUnits)
+            const Padding(padding:EdgeInsets.all(12),child:Text('Os resultados deste marcador usam unidades diferentes. Padronize as unidades nos registros antes de comparar no gráfico.')),
+          if(points.isNotEmpty && !mixedUnits) ...[
             const SizedBox(height:12),
             SizedBox(height:210,child:CustomPaint(painter:_ExamBarPainter(points,Theme.of(context).colorScheme),child:const SizedBox.expand())),
             const SizedBox(height:8),
             Text(points.length<2?'Primeiro registro deste marcador: sem comparação histórica.':_trendText(points),style:TextStyle(fontWeight:FontWeight.w600,color:Theme.of(context).colorScheme.primary)),
-            const Text('Aumento ou redução numérica não significa, isoladamente, melhora ou piora clínica. Compare também unidade, método e referência do laboratório.',style:TextStyle(fontSize:11,color:Colors.blueGrey)),
-          ] else const Padding(padding:EdgeInsets.all(12),child:Text('Cadastre ou importe resultados numéricos para montar o gráfico. Marcadores novos aparecem sem comparação até existir outro resultado do mesmo marcador.')),
+            const Text('Aumento ou redução numérica não significa, isoladamente, melhora ou piora clínica. Compare também método e referência do laboratório.',style:TextStyle(fontSize:11,color:Colors.blueGrey)),
+          ] else if(points.isEmpty) const Padding(padding:EdgeInsets.all(12),child:Text('Cadastre ou importe resultados numéricos para montar o gráfico. Marcadores novos aparecem sem comparação até existir outro resultado do mesmo marcador.')),
         ]))),
         const SizedBox(height:8),
         Row(children:[
           IconButton(onPressed:()=>setState(()=>selectedYear--),icon:const Icon(Icons.chevron_left)),
           Expanded(child:Center(child:Text(dateRange==null?'Histórico de $selectedYear':'Período: ${_date(dateRange!.start)} a ${_date(dateRange!.end)}',style:Theme.of(context).textTheme.titleMedium))),
           IconButton(onPressed:()=>setState(()=>selectedYear++),icon:const Icon(Icons.chevron_right)),
-          TextButton(onPressed:()=>setState(()=>{selectedYear=DateTime.now().year,dateRange=null}),child:const Text('Hoje')),
+          TextButton(onPressed:()=>setState((){selectedYear=DateTime.now().year;dateRange=null;}),child:const Text('Hoje')),
         ]),
         if(dateRange!=null)Align(alignment:Alignment.centerLeft,child:TextButton.icon(onPressed:()=>setState(()=>dateRange=null),icon:const Icon(Icons.clear),label:const Text('Limpar período'))),
         TextField(controller:search,onChanged:(_)=>setState((){}),decoration:const InputDecoration(prefixIcon:Icon(Icons.search),labelText:'Pesquisar tipo, queixa, PDF ou especialidade')),
