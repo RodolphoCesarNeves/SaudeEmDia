@@ -19,7 +19,7 @@ class _ShellPageState extends State<ShellPage> {
       onDestinationSelected: (v) => setState(() => selected = v),
       destinations: const [
         NavigationDestination(icon: Icon(Icons.grid_view_rounded), label: 'Resumo'),
-        NavigationDestination(icon: Icon(Icons.stethoscope), label: 'Encontrar'),
+        NavigationDestination(icon: Icon(Icons.medical_services_rounded), label: 'Encontrar'),
         NavigationDestination(icon: Icon(Icons.calendar_month_rounded), label: 'Agenda'),
         NavigationDestination(icon: Icon(Icons.health_and_safety_rounded), label: 'Prevenção'),
       ],
