@@ -14,7 +14,7 @@ void main(){
   test('extracts multiple analytes and values from report text',(){
     const report='''
 Hemograma e bioquímica
-Leucócitos: 7.000 /mm3
+Leucócitos: 7.000 /mm3\nHemoglobina glicada (HbA1c): 5,6 %
 Colesterol LDL: 80 mg/dL
 Glicemia de jejum: 90 mg/dL
 Ferritina: 100 ng/mL
@@ -23,6 +23,8 @@ Ferritina: 100 ng/mL
     expect(values.map((e)=>e.name),containsAll(['Leucócitos','Colesterol LDL','Glicemia','Ferritina']));
     expect(values.firstWhere((e)=>e.name=='Colesterol LDL').numericValue,80);
     expect(values.firstWhere((e)=>e.name=='Ferritina').unit,'ng/mL');
+    expect(values.firstWhere((e)=>e.name=='Leucócitos').numericValue,7000);
+    expect(values.where((e)=>e.name=='Hemoglobina glicada'),hasLength(1));
   });
 
   test('new analytes appear without requiring previous values',(){
