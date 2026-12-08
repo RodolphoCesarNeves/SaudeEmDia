@@ -12,9 +12,8 @@ class ImportedExamPdf {
 
 class ExamPdfService {
   Future<ImportedExamPdf?> pickAndImport() async {
-    final files=await FilePicker.pickFiles(type:FileType.custom,allowedExtensions:['pdf'],allowMultiple:false);
-    if(files.isEmpty)return null;
-    final selected=files.first;
+    final selected=await FilePicker.pickFile(type:FileType.custom,allowedExtensions:['pdf']);
+    if(selected==null)return null;
     final bytes=await selected.readAsBytes();
     if(bytes.length<5 || String.fromCharCodes(bytes.take(5))!='%PDF-') {
       throw const FormatException('O arquivo selecionado não parece ser um PDF válido.');
