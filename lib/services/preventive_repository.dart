@@ -23,4 +23,10 @@ class PreventiveRepository {
   Future<void> saveRecords(List<PreventiveRecord> records) async {
     final p=await SharedPreferences.getInstance(); await p.setString(_recordsKey,jsonEncode(records.map((e)=>e.toJson()).toList()));
   }
+  Future<Set<String>> loadDeletedIds() async {
+    final p=await SharedPreferences.getInstance(); return (p.getStringList('preventive_deleted_ids_v1') ?? <String>[]).toSet();
+  }
+  Future<void> saveDeletedIds(Set<String> ids) async {
+    final p=await SharedPreferences.getInstance(); await p.setStringList('preventive_deleted_ids_v1',ids.toList());
+  }
 }
