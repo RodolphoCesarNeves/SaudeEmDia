@@ -12,6 +12,23 @@ class ExamResultRepository {
       .map((e)=>ExamResultRecord.fromJson(Map<String,dynamic>.from(e))).toList()
       ..sort((a,b)=>b.performedAt.compareTo(a.performedAt));}catch(_){return [];}
   }
+  Future<void> upsert(ExamResultRecord record) async {
+    final records = await load();
+    final index = records.indexWhere((item) => item.id == record.id);
+    if (index < 0) {
+      records.add(record);
+    } else {
+      records[index] = record;
+    }
+    await save(records);
+  }
+
+  Future<void> delete(String id) async {
+    final records = await load();
+    records.removeWhere((item) => item.id == id);
+    await save(records);
+  }
+
   Future<void> save(List<ExamResultRecord> records) async {
     final prefs=await SharedPreferences.getInstance();
     await prefs.setString(storageKey,jsonEncode(records.map((e)=>e.toJson()).toList()));
