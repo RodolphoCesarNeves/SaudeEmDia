@@ -4,7 +4,7 @@ import '../domain/preventive_record.dart';
 /// Regras informativas baseadas em diretrizes brasileiras. Não substituem
 /// avaliação individual nem transformam exames de check-up em obrigação.
 class PreventiveRules {
-  static List<PreventiveRecord> generate(PreventiveProfile profile,{int yearsAhead=4}) {
+  static List<PreventiveRecord> generate(PreventiveProfile profile,{int yearsAhead=10}) {
     final now=DateTime.now(); final out=<PreventiveRecord>[];
     for(var year=now.year;year<=now.year+yearsAhead;year++){
       final age=year-profile.birthDate.year;
