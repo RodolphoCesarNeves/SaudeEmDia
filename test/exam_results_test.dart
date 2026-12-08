@@ -21,9 +21,9 @@ Ferritina: 100 ng/mL
 ''';
     final values=ExamResultParser.parse(report);
     expect(values.map((e)=>e.name),containsAll(['Leucócitos','Colesterol LDL','Glicemia','Ferritina']));
-    expect(values.firstWhere((e)=>e.name=='Colesterol LDL').numericValue,80);
-    expect(values.firstWhere((e)=>e.name=='Ferritina').unit,'ng/mL');
-    expect(values.firstWhere((e)=>e.name=='Leucócitos').numericValue,7000);
+    expect(values.firstWhere((e)=>e.name=='Colesterol LDL')!.numericValue,80);
+    expect(values.firstWhere((e)=>e.name=='Ferritina')!.unit,'ng/mL');
+    expect(values.firstWhere((e)=>e.name=='Leucócitos')!.numericValue,7000);
     expect(values.where((e)=>e.name=='Hemoglobina glicada'),hasLength(1));
   });
 
@@ -31,7 +31,7 @@ Ferritina: 100 ng/mL
     const report='''Hemoglobina: 14,2 g/dL\nGlicose: 95 mg/dL''';
     final values=ExamResultParser.parse(report);
     expect(values,hasLength(2));
-    expect(values.firstWhere((e)=>e.name=='Hemoglobina').numericValue,14.2);
+    expect(values.firstWhere((e)=>e.name=='Hemoglobina')!.numericValue,14.2);
   });
 
   test('exam record serializes PDF metadata and results',(){
