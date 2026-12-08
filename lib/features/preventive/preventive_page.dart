@@ -12,19 +12,25 @@ class _PreventivePageState extends State<PreventivePage> {
   final repo=PreventiveRepository();
   PreventiveProfile? profile;
   List<PreventiveRecord> records=[];
+  final deletedIds=<String>{};
   bool loading=true;
   int selectedYear=DateTime.now().year;
   @override void initState(){super.initState();_load();}
   Future<void> _load() async {
-    final p=await repo.loadProfile(); final saved=await repo.loadRecords();
+    final p=await repo.loadProfile(); final saved=await repo.loadRecords(); final deleted=await repo.loadDeletedIds();
+    deletedIds.addAll(deleted);
     if(!mounted)return;
     setState(()=>profile=p);
-    if(p!=null){final existing={for(final r in saved) r.id:r}; final generated=PreventiveRules.generate(p);
-      for(final g in generated){existing.putIfAbsent(g.id,()=>g);}
-      records=existing.values.toList()..sort((a,b)=>a.dueDate.compareTo(b.dueDate));
-      await repo.saveRecords(records);
-    } else {records=saved;}
+    if(p!=null){_reconcile(p,saved); await repo.saveRecords(records);} else {records=saved;}
     if(mounted)setState(()=>loading=false);
+  }
+  void _reconcile(PreventiveProfile p,List<PreventiveRecord> current){
+    final generated=PreventiveRules.generate(p).where((r)=>!deletedIds.contains(r.id));
+    final generatedById={for(final r in generated)r.id:r};
+    final kept=current.where((r)=>!r.generated || generatedById.containsKey(r.id)).toList();
+    final keptIds=kept.map((r)=>r.id).toSet();
+    for(final r in generated){if(!keptIds.contains(r.id))kept.add(r);}
+    records=kept..sort((a,b)=>a.dueDate.compareTo(b.dueDate));
   }
   Future<void> _save() async {await repo.saveRecords(records);if(mounted)setState((){});}
   Future<void> _editProfile() async {
@@ -37,7 +43,7 @@ class _PreventivePageState extends State<PreventivePage> {
     final ok=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setD)=>AlertDialog(
       title:const Text('Perfil preventivo'),
       content:SizedBox(width:420,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-        ListTile(contentPadding:EdgeInsets.zero,title:const Text('Data de nascimento'),subtitle:Text('${birth.day.toString().padLeft(2,'0')}/${birth.month.toString().padLeft(2,'0')}/${birth.year}'),trailing:const Icon(Icons.calendar_month),onTap:() async {final d=await showDatePicker(context:ctx,initialDate:birth,firstDate:DateTime(1900),lastDate:DateTime.now());if(d!=null)setD(()=>birth=d);}),
+        ListTile(contentPadding:EdgeInsets.zero,title:const Text('Data de nascimento (idade calculada automaticamente)'),subtitle:Text('${birth.day.toString().padLeft(2,'0')}/${birth.month.toString().padLeft(2,'0')}/${birth.year}'),trailing:const Icon(Icons.calendar_month),onTap:() async {final d=await showDatePicker(context:ctx,initialDate:birth,firstDate:DateTime(1900),lastDate:DateTime.now());if(d!=null)setD(()=>birth=d);}),
         DropdownButtonFormField<String>(initialValue:sex,decoration:const InputDecoration(labelText:'Sexo'),items:['Feminino','Masculino','Intersexo','Prefiro não informar'].map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:(v)=>setD(()=>sex=v??sex)),
         const SizedBox(height:8),const Align(alignment:Alignment.centerLeft,child:Text('Características relevantes para protocolos',style:TextStyle(fontWeight:FontWeight.bold))),
         SwitchListTile(contentPadding:EdgeInsets.zero,title:const Text('Possuo colo do útero'),value:cervix,onChanged:(v)=>setD(()=>cervix=v)),
@@ -56,9 +62,7 @@ class _PreventivePageState extends State<PreventivePage> {
       firstDegreeBreastOvarianHistory:breastFamily,highRiskSkin:skin);
     await repo.saveProfile(p);
     // Preserve status, date and user edits for records already generated.
-    final existing={for(final r in records)r.id:r};
-    for(final g in PreventiveRules.generate(p)){existing.putIfAbsent(g.id,()=>g);}
-    records=existing.values.toList()..sort((a,b)=>a.dueDate.compareTo(b.dueDate));
+    _reconcile(p,records);
     profile=p;await _save();
   }
   Future<void> _changeStatus(PreventiveRecord r,PreventiveStatus s) async {
@@ -67,7 +71,7 @@ class _PreventivePageState extends State<PreventivePage> {
   }
   Future<void> _delete(PreventiveRecord r) async {
     final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Excluir registro?'),content:Text('Deseja excluir "${r.title}"?'),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancelar')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Excluir'))]));
-    if(yes==true){records.removeWhere((x)=>x.id==r.id);await _save();}
+    if(yes==true){records.removeWhere((x)=>x.id==r.id);if(r.generated){deletedIds.add(r.id);await repo.saveDeletedIds(deletedIds);}await _save();}
   }
   Future<void> _edit(PreventiveRecord r) async {
     final title=TextEditingController(text:r.title), guidance=TextEditingController(text:r.guidance), place=TextEditingController(text:r.location??''), professional=TextEditingController(text:r.professional??'');
