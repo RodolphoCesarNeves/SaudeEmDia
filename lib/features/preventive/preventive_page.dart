@@ -40,6 +40,9 @@ class _PreventivePageState extends State<PreventivePage> {
     var cervix=current?.hasCervix??true, prostate=current?.hasProstate??false;
     var colorectal=current?.firstDegreeColorectalHistory??false, prostateFamily=current?.firstDegreeProstateHistory??false;
     var breastFamily=current?.firstDegreeBreastOvarianHistory??false, skin=current?.highRiskSkin??false;
+    var renal=current?.hasRenalEctasia??false, personalCancer=current?.personalCancerHistory??false;
+    var familyCancer=current?.firstDegreeCancerHistory??false, familyKidney=current?.firstDegreeKidneyDiseaseHistory??false;
+    var personalCancerType=current?.personalCancerType??'', familyCancerType=current?.familyCancerType??'';
     final ok=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setD)=>AlertDialog(
       title:const Text('Perfil preventivo'),
       content:SizedBox(width:420,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
@@ -52,6 +55,12 @@ class _PreventivePageState extends State<PreventivePage> {
         CheckboxListTile(contentPadding:EdgeInsets.zero,title:const Text('Câncer colorretal em familiar de 1º grau'),value:colorectal,onChanged:(v)=>setD(()=>colorectal=v??false)),
         CheckboxListTile(contentPadding:EdgeInsets.zero,title:const Text('Câncer de próstata em pai ou irmão'),value:prostateFamily,onChanged:(v)=>setD(()=>prostateFamily=v??false)),
         CheckboxListTile(contentPadding:EdgeInsets.zero,title:const Text('Câncer de mama/ovário em familiar de 1º grau'),value:breastFamily,onChanged:(v)=>setD(()=>breastFamily=v??false)),
+        CheckboxListTile(contentPadding:EdgeInsets.zero,title:const Text('Ectasia renal ou outra alteração estrutural dos rins'),value:renal,onChanged:(v)=>setD(()=>renal=v??false)),
+        CheckboxListTile(contentPadding:EdgeInsets.zero,title:const Text('Já tive câncer'),value:personalCancer,onChanged:(v)=>setD(()=>personalCancer=v??false)),
+        if(personalCancer) TextField(decoration:const InputDecoration(labelText:'Tipo de câncer (opcional)'),controller:TextEditingController(text:personalCancerType)..selection=TextSelection.collapsed(offset:personalCancerType.length),onChanged:(v)=>personalCancerType=v),
+        CheckboxListTile(contentPadding:EdgeInsets.zero,title:const Text('Câncer em familiar de primeiro grau'),value:familyCancer,onChanged:(v)=>setD(()=>familyCancer=v??false)),
+        if(familyCancer) TextField(decoration:const InputDecoration(labelText:'Tipo de câncer e parentesco (opcional)'),controller:TextEditingController(text:familyCancerType)..selection=TextSelection.collapsed(offset:familyCancerType.length),onChanged:(v)=>familyCancerType=v),
+        CheckboxListTile(contentPadding:EdgeInsets.zero,title:const Text('Doença renal crônica em familiar de primeiro grau'),value:familyKidney,onChanged:(v)=>setD(()=>familyKidney=v??false)),
         CheckboxListTile(contentPadding:EdgeInsets.zero,title:const Text('Risco aumentado de câncer de pele'),value:skin,onChanged:(v)=>setD(()=>skin=v??false)),
       ]))),
       actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancelar')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Salvar perfil'))],
@@ -59,7 +68,7 @@ class _PreventivePageState extends State<PreventivePage> {
     if(ok!=true)return;
     final p=PreventiveProfile(birthDate:birth,sex:sex,hasCervix:cervix,hasProstate:prostate,
       firstDegreeColorectalHistory:colorectal,firstDegreeProstateHistory:prostateFamily,
-      firstDegreeBreastOvarianHistory:breastFamily,highRiskSkin:skin);
+      firstDegreeBreastOvarianHistory:breastFamily,highRiskSkin:skin,hasRenalEctasia:renal,personalCancerHistory:personalCancer,firstDegreeCancerHistory:familyCancer,firstDegreeKidneyDiseaseHistory:familyKidney,personalCancerType:personalCancerType,familyCancerType:familyCancerType);
     await repo.saveProfile(p);
     // Preserve status, date and user edits for records already generated.
     _reconcile(p,records);
@@ -112,7 +121,7 @@ class _PreventivePageState extends State<PreventivePage> {
       ])),
       const SizedBox(height:18),
       Row(children:[Expanded(child:Text('Registros por ano',style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.bold))),IconButton(onPressed:_addManual,icon:const Icon(Icons.add_circle_outline),tooltip:'Adicionar registro')]),
-      SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:years.map((y)=>Padding(padding:const EdgeInsets.only(right:8),child:ChoiceChip(label:Text('$y'),selected:y==selectedYear,onSelected:(_)=>setState(()=>selectedYear=y))).toList())),
+      SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:years.map((y)=>Padding(padding:const EdgeInsets.only(right:8),child:ChoiceChip(label:Text('$y'),selected:y==selectedYear,onSelected:(_)=>setState(()=>selectedYear=y)))).toList())),
       const SizedBox(height:12),
       if(yearRecords.isEmpty)Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(18)),child:const Text('Nenhum registro para este ano. Configure seu perfil ou adicione um exame/consulta.')),
       ...yearRecords.map(_recordCard),
