@@ -14,6 +14,7 @@ void main() {
       ('Encontrar', 1),
       ('Agenda', 2),
       ('Prevenção', 3),
+      ('Favoritos', 4),
       ('Resumo', 0),
     ]) {
       await tester.tap(find.text(entry.$1).last);
