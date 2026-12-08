@@ -2,13 +2,13 @@ import '../domain/exam_result_record.dart';
 
 class ExamResultParser {
   static const Map<String,List<String>> _aliases={
+    'Hemoglobina glicada':['hemoglobina glicada','hba1c','a1c'],
     'Hemoglobina':['hemoglobina','hb'],
     'Hematócrito':['hematocrito','ht'],
     'Leucócitos':['leucocitos','globulos brancos','white blood cells','wbc'],
     'Hemácias':['hemacias','eritrocitos'],
     'Plaquetas':['plaquetas','platelets'],
     'Glicemia':['glicemia','glicose','glucose'],
-    'Hemoglobina glicada':['hemoglobina glicada','hba1c','a1c'],
     'Colesterol total':['colesterol total','col total','total cholesterol'],
     'Colesterol LDL':['colesterol ldl','ldl-c','ldl'],
     'Colesterol HDL':['colesterol hdl','hdl-c','hdl'],
