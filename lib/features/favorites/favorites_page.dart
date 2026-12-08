@@ -44,6 +44,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
     final now = DateTime.now();
     var selectedDate = DateTime(now.year, now.month, now.day)
         .add(const Duration(days: 1));
+    var selectedTime = const TimeOfDay(hour: 9, minute: 0);
     final date = await showDatePicker(
       context: context,
       initialDate: selectedDate,
@@ -54,7 +55,14 @@ class _FavoritesPageState extends State<FavoritesPage> {
     );
     if (date == null || !mounted) return;
 
-    selectedDate = DateTime(date.year, date.month, date.day, 9);
+    final time = await showTimePicker(
+      context: context,
+      initialTime: selectedTime,
+      helpText: 'Escolha o horário da consulta',
+    );
+    if (time == null || !mounted) return;
+    selectedTime = time;
+    selectedDate = DateTime(date.year, date.month, date.day, selectedTime.hour, selectedTime.minute);
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString('appointments_v1');
     final appointments = <Map<String, dynamic>>[];
