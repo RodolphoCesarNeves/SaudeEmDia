@@ -20,14 +20,6 @@ class _ProvidersPageState extends State<ProvidersPage> {
   List<HealthProvider> results = [];
   Set<String> favoriteIds = {};
 
-  Future<void> _loadFavoriteIds() async {
-    final saved = await favoritesStore.load();
-    if (!mounted) return;
-    setState(() {
-      favoriteIds = saved.map(favoritesStore.idFor).toSet();
-    });
-  }
-
   Future<void> search() async {
     setState(() {
       loading = true;
