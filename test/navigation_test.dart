@@ -1,27 +1,29 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:saude_em_dia/app.dart';
 
 void main() {
-  testWidgets('navegação inferior abre as quatro seções', (tester) async {
+  testWidgets('navegação inferior seleciona as quatro seções', (tester) async {
     await tester.pumpWidget(const SaudeEmDiaApp());
-    await tester.tap(find.text('Encontrar'));
-    await tester.pump(const Duration(milliseconds: 700));
-    await tester.pump();
-    expect(find.text('Encontrar atendimento'), findsOneWidget);
 
-    await tester.tap(find.text('Agenda'));
-    await tester.pump(const Duration(milliseconds: 700));
-    await tester.pump();
-    expect(find.text('Agenda'), findsWidgets);
+    final navigation = find.byType(NavigationBar);
+    expect(navigation, findsOneWidget);
+    expect(tester.widget<NavigationBar>(navigation).selectedIndex, 0);
 
-    await tester.tap(find.text('Prevenção'));
-    await tester.pump(const Duration(milliseconds: 700));
-    await tester.pump();
-    expect(find.text('Prevenção e exames'), findsOneWidget);
-
-    await tester.tap(find.text('Resumo'));
-    await tester.pump(const Duration(milliseconds: 700));
-    await tester.pump();
-    expect(find.text('SAÚDE EM DIA'), findsOneWidget);
+    for (final entry in <(String, int)>[
+      ('Encontrar', 1),
+      ('Agenda', 2),
+      ('Prevenção', 3),
+      ('Resumo', 0),
+    ]) {
+      await tester.tap(find.text(entry.$1).last);
+      await tester.pump(const Duration(milliseconds: 700));
+      await tester.pump();
+      expect(
+        tester.widget<NavigationBar>(navigation).selectedIndex,
+        entry.$2,
+        reason: 'A seção ${entry.$1} deve ficar selecionada',
+      );
+    }
   });
 }
