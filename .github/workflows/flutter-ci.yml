@@ -99,16 +99,16 @@ jobs:
               raise SystemExit("Android app Gradle file not found")
           source = path.read_text()
           is_kts = path.suffix == ".kts"
-          build_types = re.search(r'buildTypes\\s*\\{', source)
+          build_types = re.search(r'buildTypes\s*\{', source)
           if not build_types:
               raise SystemExit("Gradle buildTypes block not found")
-          release = re.search(r'release\\s*\\{', source[build_types.end():])
+          release = re.search(r'release\s*\{', source[build_types.end():])
           if not release:
               raise SystemExit("Gradle release build type not found")
           pos = build_types.end() + release.end()
-          setting = "        isMinifyEnabled = false\\n        isShrinkResources = false\\n" if is_kts else "        minifyEnabled false\\n        shrinkResources false\\n"
+          setting = "        isMinifyEnabled = false\n        isShrinkResources = false\n" if is_kts else "        minifyEnabled false\n        shrinkResources false\n"
           # Put explicit overrides directly inside buildTypes.release, regardless of template defaults.
-          source = source[:pos] + "\\n" + setting + source[pos:]
+          source = source[:pos] + "\n" + setting + source[pos:]
           path.write_text(source)
           print(f"Explicitly disabled R8/resource shrinking in release block: {path}")
           print(source[pos-80:pos+220])
