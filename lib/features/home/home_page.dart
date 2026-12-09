@@ -5,7 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 class HomePage extends StatefulWidget {
   final ValueChanged<int> onNavigate;
   const HomePage({super.key, required this.onNavigate});
-  @override State<HomePage> createState() => _HomePageState();
+  @override State<HomePage> createState() => HomePageState();
 }
 class HomePageState extends State<HomePage> {
   bool loading = true;
