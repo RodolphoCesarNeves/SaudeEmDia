@@ -17,6 +17,7 @@ class ShellPage extends StatefulWidget {
 
 class _ShellPageState extends State<ShellPage> {
   int selected = 0;
+  final homePageKey = GlobalKey<HomePageState>();
 
   late List<Widget> pages;
 
@@ -27,7 +28,7 @@ class _ShellPageState extends State<ShellPage> {
   }
 
   List<Widget> _buildPages() => <Widget>[
-    HomePage(onNavigate: _navigate),
+    HomePage(key: homePageKey, onNavigate: _navigate),
     const ProvidersPage(),
     const AgendaPage(),
     const PreventivePage(),
@@ -60,6 +61,7 @@ class _ShellPageState extends State<ShellPage> {
   void _navigate(int index) {
     if (index < 0 || index >= pages.length) return;
     setState(() => selected = index);
+    if (index == 0) homePageKey.currentState?.refresh();
   }
 
   @override
