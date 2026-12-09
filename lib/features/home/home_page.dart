@@ -5,9 +5,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 class HomePage extends StatefulWidget {
   final ValueChanged<int> onNavigate;
   const HomePage({super.key, required this.onNavigate});
-  @override State<HomePage> createState() => _HomePageState();
+  @override State<HomePage> createState() => HomePageState();
 }
-class _HomePageState extends State<HomePage> {
+class HomePageState extends State<HomePage> {
   bool loading = true;
   List<_Upcoming> upcoming = [];
   int consultations = 0, exams = 0, vaccines = 0;
@@ -33,10 +33,10 @@ class _HomePageState extends State<HomePage> {
           if (!pending) continue;
           final title = '${(appointment ? map['name'] : map['title']) ?? 'Compromisso'}';
           final category = '${(appointment ? map['type'] : map['category']) ?? 'Prevenção'}';
-          if (category.toLowerCase().contains('consulta')) c++;
-          else if (category.toLowerCase().contains('vacina')) v++;
-          else if (category.toLowerCase().contains('exame')) e++;
           if (!date.isBefore(DateTime(now.year, now.month, now.day))) {
+            if (category.toLowerCase().contains('consulta')) c++;
+            else if (category.toLowerCase().contains('vacina')) v++;
+            else if (category.toLowerCase().contains('exame')) e++;
             final detail = appointment
               ? [map['doctor'], map['place']]
               : [map['professional'], map['location']];
