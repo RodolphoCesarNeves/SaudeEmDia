@@ -54,7 +54,8 @@ class _PreventivePageState extends State<PreventivePage> {
     var cancerDiagnosisYear=current?.personalCancerDiagnosisYear;
     var cancerLastFollowup=current?.personalCancerLastFollowup;
     var cancerFollowupMonths=current?.personalCancerFollowupMonths;
-    var cancerTreatment=current?.undergoingCancerTreatment??false;\n    var cancerStatus=current?.personalCancerStatus??(cancerTreatment?'Em tratamento':'Já tratado / em acompanhamento');
+    var cancerTreatment=current?.undergoingCancerTreatment??false;
+    var cancerStatus=current?.personalCancerStatus??(cancerTreatment?'Em tratamento':'Já tratado / em acompanhamento');
     var immunosuppressed=current?.immunosuppressed??false;
     var lastCovidVaccine=current?.lastCovidVaccine, lastInfluenzaVaccine=current?.lastInfluenzaVaccine;
     var mentalConditions=(current?.mentalHealthConditions??const <String>[]).toSet();
@@ -229,7 +230,8 @@ class _PreventivePageState extends State<PreventivePage> {
       if(r.guidance.isNotEmpty)Padding(padding:const EdgeInsets.only(top:7),child:Text(r.guidance,style:const TextStyle(fontSize:12,color:Colors.blueGrey))),
       if((r.professional??'').isNotEmpty|| (r.location??'').isNotEmpty)Padding(padding:const EdgeInsets.only(top:6),child:Text([r.professional,r.location].where((v)=>v!=null&&v.isNotEmpty).join(' • '),style:const TextStyle(fontSize:12))),
       Padding(padding:const EdgeInsets.only(top:5),child:Text('Fonte: ${r.source}',style:const TextStyle(fontSize:10,color:Colors.blueGrey))),
-      Align(alignment:Alignment.centerRight,child:Wrap(spacing:0,children:[\n        TextButton.icon(onPressed:()=>_schedulePreventiveRecord(r),icon:const Icon(Icons.calendar_month,size:16),label:const Text('Agendar')),
+      Align(alignment:Alignment.centerRight,child:Wrap(spacing:0,children:[
+        TextButton.icon(onPressed:()=>_schedulePreventiveRecord(r),icon:const Icon(Icons.calendar_month,size:16),label:const Text('Agendar')),
         TextButton.icon(onPressed:()=>_changeStatus(r,PreventiveStatus.pending),icon:const Icon(Icons.schedule,size:16),label:const Text('Pendente')),
         TextButton.icon(onPressed:()=>_changeStatus(r,PreventiveStatus.completed),icon:const Icon(Icons.check_circle_outline,size:16),label:const Text('Realizado')),
         TextButton.icon(onPressed:()=>_changeStatus(r,PreventiveStatus.notDone),icon:const Icon(Icons.cancel_outlined,size:16),label:const Text('Não realizado')),
