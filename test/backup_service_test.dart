@@ -122,8 +122,30 @@ void main() {
     expect(appointments, hasLength(3));
     expect(appointments.firstWhere((e) => e['id'] == 'shared-1')['name'], 'Versão local');
     expect(favorites, hasLength(2));
-    expect(prefs.getString('preventive_profile_v1'), contains('Feminino'));
+    expect(prefs.getString('preventive_profile_v1'), contains('Masculino'));
   });
+  test('importa perfil preventivo do backup quando ainda não existe localmente', () async {
+    SharedPreferences.setMockInitialValues({
+      'appointments_v1': jsonEncode([
+        {'id': 'local-1', 'name': 'Consulta local'},
+      ]),
+    });
+    final backup = jsonEncode({
+      'format': BackupService.format,
+      'version': BackupService.version,
+      'preferences': {
+        'preventive_profile_v1': jsonEncode({'sex': 'Feminino'}),
+      },
+      'examPdfAttachments': <String, dynamic>{},
+    });
+
+    await BackupService().restoreBackupJson(backup, merge: true);
+    final prefs = await SharedPreferences.getInstance();
+
+    expect(prefs.getString('preventive_profile_v1'), contains('Feminino'));
+    expect(prefs.getString('appointments_v1'), contains('local-1'));
+  });
+
   test('mesclagem preserva o PDF local quando o exame já existe', () async {
     final temp = await Directory.systemTemp.createTemp('saude-em-dia-test-');
     addTearDown(() async {
