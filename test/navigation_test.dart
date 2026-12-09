@@ -1,35 +1,32 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:saude_em_dia/app.dart';
 
 void main() {
-  setUp(() {
-    SharedPreferences.setMockInitialValues({});
-  });
+  setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  testWidgets('navegação inferior seleciona as quatro seções', (tester) async {
+  testWidgets('navegação horizontal disponibiliza todas as telas', (tester) async {
     await tester.pumpWidget(const SaudeEmDiaApp());
+    await tester.pumpAndSettle();
 
-    final navigation = find.byType(NavigationBar);
-    expect(navigation, findsOneWidget);
-    expect(tester.widget<NavigationBar>(navigation).selectedIndex, 0);
-
-    for (final entry in <(String, int)>[
-      ('Encontrar', 1),
-      ('Agenda', 2),
-      ('Prevenção', 3),
-      ('Favoritos', 4),
-      ('Resumo', 0),
+    for (final label in [
+      'Encontrar',
+      'Agenda',
+      'Prevenção',
+      'Favoritos',
+      'Medicamentos',
+      'Exames',
+      'Vitaminas',
+      'Backup',
+      'Resumo',
     ]) {
-      await tester.tap(find.text(entry.$1).last);
-      await tester.pump(const Duration(milliseconds: 700));
-      await tester.pump();
-      expect(
-        tester.widget<NavigationBar>(navigation).selectedIndex,
-        entry.$2,
-        reason: 'A seção ${entry.$1} deve ficar selecionada',
-      );
+      final item = find.text(label).last;
+      await tester.ensureVisible(item);
+      await tester.tap(item);
+      await tester.pumpAndSettle();
     }
+
+    expect(find.text('Backup e restauração'), findsOneWidget);
+    expect(find.text('Exportar backup JSON'), findsOneWidget);
   });
 }
