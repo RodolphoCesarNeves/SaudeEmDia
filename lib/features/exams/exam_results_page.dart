@@ -131,8 +131,7 @@ class _ExamResultsPageState extends State<ExamResultsPage> {
       await SharePlus.instance.share(ShareParams(
         files: [XFile(r.pdfPath, name: r.pdfFileName.isEmpty ? 'laudo_exame.pdf' : r.pdfFileName)],
         subject: 'Laudo de ${r.examType} - ${_date(r.performedAt)}',
-        text: 'Laudo do exame: ${r.examType}
-Data: ${_date(r.performedAt)}',
+        text: 'Laudo do exame: ${r.examType}\nData: ${_date(r.performedAt)}',
       ));
     } catch (e) {
       if (mounted) {
