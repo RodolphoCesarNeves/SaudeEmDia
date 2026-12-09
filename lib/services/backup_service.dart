@@ -130,6 +130,13 @@ class BackupService {
         }
       }
       values.addAll(importedValues);
+      // Perfis representam a configuração ativa deste aparelho. Durante
+      // sincronização, não substituir silenciosamente o perfil local por
+      // um snapshot de outro dispositivo; importar apenas se ainda não existir.
+      for (final key in ['preventive_profile_v1', 'supplement_profile_v1']) {
+        final localValue = prefs.get(key);
+        if (localValue != null) values[key] = localValue;
+      }
       for (final key in [
         'appointments_v1',
         _examResultsKey,
