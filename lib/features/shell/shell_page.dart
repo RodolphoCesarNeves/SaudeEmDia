@@ -7,6 +7,7 @@ import '../favorites/favorites_page.dart';
 import '../medications/medication_history_page.dart';
 import '../exams/exam_results_page.dart';
 import '../supplements/supplements_page.dart';
+import '../backup/backup_page.dart';
 
 class ShellPage extends StatefulWidget {
   const ShellPage({super.key});
@@ -17,7 +18,15 @@ class ShellPage extends StatefulWidget {
 class _ShellPageState extends State<ShellPage> {
   int selected = 0;
 
-  late final pages = <Widget>[
+  late List<Widget> pages;
+
+  @override
+  void initState() {
+    super.initState();
+    pages = _buildPages();
+  }
+
+  List<Widget> _buildPages() => <Widget>[
     HomePage(onNavigate: _navigate),
     const ProvidersPage(),
     const AgendaPage(),
@@ -26,6 +35,7 @@ class _ShellPageState extends State<ShellPage> {
     const MedicationHistoryPage(),
     const ExamResultsPage(),
     const SupplementsPage(),
+    BackupPage(onRestored: _onBackupRestored),
   ];
 
   static const destinations = <(IconData, String)>[
@@ -37,7 +47,15 @@ class _ShellPageState extends State<ShellPage> {
     (Icons.medication_outlined, 'Medicamentos'),
     (Icons.biotech_outlined, 'Exames'),
     (Icons.vaccines_outlined, 'Vitaminas'),
+    (Icons.backup_outlined, 'Backup'),
   ];
+
+  void _onBackupRestored() {
+    setState(() {
+      pages = _buildPages();
+      selected = 0;
+    });
+  }
 
   void _navigate(int index) {
     if (index < 0 || index >= pages.length) return;
