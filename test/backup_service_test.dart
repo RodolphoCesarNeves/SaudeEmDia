@@ -117,7 +117,7 @@ void main() {
     final favorites = jsonDecode(prefs.getString('provider_favorites_v1')!) as List;
 
     expect(appointments, hasLength(3));
-    expect(appointments.firstWhere((e) => e['id'] == 'shared-1')['name'], 'Versão do backup');
+    expect(appointments.firstWhere((e) => e['id'] == 'shared-1')['name'], 'Versão local');
     expect(favorites, hasLength(2));
     expect(prefs.getString('preventive_profile_v1'), contains('Feminino'));
   });

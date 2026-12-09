@@ -63,6 +63,29 @@ class BackupService {
     });
   }
 
+  DateTime? _updatedAt(Map<String, dynamic> record) {
+    for (final key in ['updatedAt', 'updated_at', 'modifiedAt', 'modified_at']) {
+      final value = record[key];
+      if (value is String && value.trim().isNotEmpty) {
+        final parsed = DateTime.tryParse(value);
+        if (parsed != null) return parsed.toUtc();
+      }
+    }
+    return null;
+  }
+
+  bool _incomingIsNewer(
+    Map<String, dynamic> local,
+    Map<String, dynamic> incoming,
+  ) {
+    final localDate = _updatedAt(local);
+    final incomingDate = _updatedAt(incoming);
+    // Sem timestamps confiáveis, preservar o registro que já estava no aparelho.
+    return localDate != null &&
+        incomingDate != null &&
+        incomingDate.isAfter(localDate);
+  }
+
   Future<int> restoreBackupJson(String source, {bool merge = false}) async {
     final decoded = jsonDecode(source);
     if (decoded is! Map) throw const FormatException('Arquivo JSON inválido.');
@@ -130,7 +153,11 @@ class BackupService {
                   ? 'CNES:${record['cnes']}'
                   : 'MANUAL:${record['name']}|${record['city']}|${record['uf']}')
               : (record['id'] ?? '').toString();
-          if (id.isNotEmpty) merged[id] = record;
+          if (id.isEmpty) continue;
+          final existing = merged[id];
+          if (existing == null || _incomingIsNewer(existing, record)) {
+            merged[id] = record;
+          }
         }
         values[key] = jsonEncode(merged.values.toList());
       }
