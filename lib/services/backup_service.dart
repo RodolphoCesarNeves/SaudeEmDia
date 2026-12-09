@@ -135,8 +135,8 @@ class BackupService {
         values[key] = jsonEncode(merged.values.toList());
       }
       final deleted = <String>{
-        ...?prefs.getStringList('preventive_deleted_ids_v1'),
-        ...?importedValues['preventive_deleted_ids_v1'] as List<String>?,
+        ...(prefs.getStringList('preventive_deleted_ids_v1') ?? const <String>[]),
+        ...((importedValues['preventive_deleted_ids_v1'] as List?)?.whereType<String>() ?? const <String>[]),
       };
       if (deleted.isNotEmpty) values['preventive_deleted_ids_v1'] = deleted.toList();
     } else {
