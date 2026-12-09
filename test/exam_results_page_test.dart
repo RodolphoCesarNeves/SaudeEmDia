@@ -1,0 +1,118 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:saude_em_dia/features/exams/exam_results_page.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  testWidgets('exam history page loads core controls and empty state', (tester) async {
+    tester.view.physicalSize = const Size(420, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const MaterialApp(home: ExamResultsPage()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Resultados de exames'), findsOneWidget);
+    expect(find.text('Cadastrar exame'), findsOneWidget);
+    expect(find.text('Evolução dos resultados'), findsOneWidget);
+    expect(find.text('Filtrar por tipo de exame'), findsOneWidget);
+    expect(find.text('Filtrar por especialidade solicitante'), findsOneWidget);
+    expect(find.text('Nenhum exame encontrado para os filtros selecionados.'), findsOneWidget);
+
+    await tester.tap(find.text('Cadastrar exame'));
+    await tester.pumpAndSettle();
+    expect(find.text('Cadastrar resultado de exame'), findsOneWidget);
+    expect(find.text('Laudo em PDF'), findsOneWidget);
+    expect(find.text('Resultados identificados / cadastrados (0)'), findsOneWidget);
+    expect(find.text('Cancelar'), findsOneWidget);
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('user can insert, search, edit and delete an exam record', (tester) async {
+    tester.view.physicalSize = const Size(420, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const MaterialApp(home: ExamResultsPage()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Cadastrar exame'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).at(0), 'Check-up anual');
+    await tester.enterText(find.byType(TextFormField).at(1), 'Clínica Médica');
+    await tester.tap(find.text('Salvar registro'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Hemograma completo'), findsAtLeastNWidgets(1));
+    expect(find.text('Queixa: Check-up anual'), findsOneWidget);
+    expect(find.text('Especialidade: Clínica Médica'), findsOneWidget);
+
+    final specialtyField = find.byType(TextField).last;
+    await tester.enterText(specialtyField, 'Cardiologia');
+    await tester.pumpAndSettle();
+    expect(find.text('Nenhum exame encontrado para os filtros selecionados.'), findsOneWidget);
+    await tester.enterText(specialtyField, 'Clínica Médica');
+    await tester.pumpAndSettle();
+    expect(find.text('Queixa: Check-up anual'), findsOneWidget);
+    await tester.enterText(specialtyField, '');
+    await tester.pumpAndSettle();
+
+    final searchField = find.byType(TextField).first;
+    await tester.enterText(searchField, 'sem resultado');
+    await tester.pumpAndSettle();
+    expect(find.text('Nenhum exame encontrado para os filtros selecionados.'), findsOneWidget);
+    await tester.enterText(searchField, 'Check-up anual');
+    await tester.pumpAndSettle();
+    expect(find.text('Hemograma completo'), findsAtLeastNWidgets(1));
+
+    await tester.enterText(searchField, '');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(PopupMenuButton<String>).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Editar dados'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).at(0), 'Retorno anual');
+    await tester.tap(find.text('Salvar registro'));
+    await tester.pumpAndSettle();
+    expect(find.text('Queixa: Retorno anual'), findsOneWidget);
+    expect(find.text('Queixa: Check-up anual'), findsNothing);
+
+    await tester.tap(find.byType(PopupMenuButton<String>).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Excluir registro'));
+    await tester.pumpAndSettle();
+    expect(find.text('Excluir exame?'), findsOneWidget);
+    await tester.tap(find.text('Excluir'));
+    await tester.pumpAndSettle();
+    expect(find.text('Queixa: Retorno anual'), findsNothing);
+    expect(find.text('Nenhum exame encontrado para os filtros selecionados.'), findsOneWidget);
+  });
+
+  testWidgets('year navigation and chart controls remain interactive', (tester) async {
+    tester.view.physicalSize = const Size(420, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const MaterialApp(home: ExamResultsPage()));
+    await tester.pumpAndSettle();
+    final year = DateTime.now().year;
+    expect(find.text('Histórico de $year'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.chevron_left));
+    await tester.pumpAndSettle();
+    expect(find.text('Histórico de ${year - 1}'), findsOneWidget);
+
+    await tester.tap(find.text('Hoje'));
+    await tester.pumpAndSettle();
+    expect(find.text('Histórico de $year'), findsOneWidget);
+    expect(find.text('Cadastre ou importe resultados numéricos para montar o gráfico. Marcadores novos aparecem sem comparação até existir outro resultado do mesmo marcador.'), findsOneWidget);
+  });
+}
