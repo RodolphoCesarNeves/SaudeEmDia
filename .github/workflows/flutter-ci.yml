@@ -88,23 +88,30 @@ jobs:
           path.write_text(source)
           print(f"Enabled core library desugaring in {path}")
           PY
-      - name: Configure release shrinking for PDFBox optional codecs
+      - name: Configure Android release build
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          import re
           candidates = [Path("android/app/build.gradle.kts"), Path("android/app/build.gradle")]
           path = next((p for p in candidates if p.exists()), None)
           if path is None:
               raise SystemExit("Android app Gradle file not found")
           source = path.read_text()
-          if path.suffix == ".kts":
-              source = source.replace("isMinifyEnabled = true", "isMinifyEnabled = false")
-              source = source.replace("isShrinkResources = true", "isShrinkResources = false")
-          else:
-              source = source.replace("minifyEnabled true", "minifyEnabled false")
-              source = source.replace("shrinkResources true", "shrinkResources false")
+          is_kts = path.suffix == ".kts"
+          build_types = re.search(r'buildTypes\\s*\\{', source)
+          if not build_types:
+              raise SystemExit("Gradle buildTypes block not found")
+          release = re.search(r'release\\s*\\{', source[build_types.end():])
+          if not release:
+              raise SystemExit("Gradle release build type not found")
+          pos = build_types.end() + release.end()
+          setting = "        isMinifyEnabled = false\\n        isShrinkResources = false\\n" if is_kts else "        minifyEnabled false\\n        shrinkResources false\\n"
+          # Put explicit overrides directly inside buildTypes.release, regardless of template defaults.
+          source = source[:pos] + "\\n" + setting + source[pos:]
           path.write_text(source)
-          print("Disabled release R8 shrinking: PDFBox treats JPEG2000 decoder as optional")
+          print(f"Explicitly disabled R8/resource shrinking in release block: {path}")
+          print(source[pos-80:pos+220])
           PY
       - name: Resolve dependencies
         run: flutter pub get
