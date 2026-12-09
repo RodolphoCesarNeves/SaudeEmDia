@@ -37,7 +37,7 @@ class BackupService {
           final id = (record['id'] ?? '').toString();
           final path = (record['pdfPath'] ?? '').toString();
           if (id.isEmpty || path.isEmpty) {
-            record['pdfPath'] = '';
+            item['pdfPath'] = '';
             continue;
           }
           final file = File(path);
@@ -47,7 +47,7 @@ class BackupService {
               'contentBase64': base64Encode(await file.readAsBytes()),
             };
           } else {
-            record['pdfPath'] = '';
+            item['pdfPath'] = '';
           }
         }
         values[_examResultsKey] = jsonEncode(exams);
@@ -102,10 +102,9 @@ class BackupService {
       throw const FormatException('Histórico de exames inválido no backup.');
     }
 
-    final documents = await getApplicationDocumentsDirectory();
-    final pdfDirectory = Directory('${documents.path}/saude_em_dia/laudos');
-    final restoredPaths = <String, String>{};
     if (exams is List && attachments.isNotEmpty) {
+      final documents = await getApplicationDocumentsDirectory();
+      final pdfDirectory = Directory('${documents.path}/saude_em_dia/laudos');
       await pdfDirectory.create(recursive: true);
       for (final item in exams) {
         if (item is! Map) continue;
@@ -113,7 +112,7 @@ class BackupService {
         final id = (record['id'] ?? '').toString();
         final attachment = attachments[id];
         if (attachment is! Map) {
-          record['pdfPath'] = '';
+          item['pdfPath'] = '';
           continue;
         }
         final data = Map<String, dynamic>.from(attachment);
@@ -123,8 +122,7 @@ class BackupService {
         final safeId = id.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
         final file = File('${pdfDirectory.path}/$safeId.pdf');
         await file.writeAsBytes(bytes, flush: true);
-        record['pdfPath'] = file.path;
-        restoredPaths[id] = file.path;
+        item['pdfPath'] = file.path;
       }
       values[_examResultsKey] = jsonEncode(exams);
     }
