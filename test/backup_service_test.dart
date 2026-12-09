@@ -1,4 +1,7 @@
 import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/services.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -120,5 +123,52 @@ void main() {
     expect(appointments.firstWhere((e) => e['id'] == 'shared-1')['name'], 'Versão local');
     expect(favorites, hasLength(2));
     expect(prefs.getString('preventive_profile_v1'), contains('Feminino'));
+  });
+  test('mesclagem preserva o PDF local quando o exame já existe', () async {
+    final temp = await Directory.systemTemp.createTemp('saude-em-dia-test-');
+    addTearDown(() async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+        const MethodChannel('plugins.flutter.io/path_provider'),
+        null,
+      );
+      await temp.delete(recursive: true);
+    });
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/path_provider'),
+      (call) async => temp.path,
+    );
+
+    final localPdf = File('${temp.path}/laudo-local.pdf');
+    await localPdf.writeAsString('PDF LOCAL');
+    SharedPreferences.setMockInitialValues({
+      'exam_results_history_v1': jsonEncode([
+        {'id': 'exam-1', 'name': 'Hemograma', 'pdfPath': localPdf.path},
+      ]),
+    });
+
+    final backup = jsonEncode({
+      'format': BackupService.format,
+      'version': BackupService.version,
+      'preferences': {
+        'exam_results_history_v1': jsonEncode([
+          {'id': 'exam-1', 'name': 'Hemograma do backup', 'pdfPath': ''},
+        ]),
+      },
+      'examPdfAttachments': {
+        'exam-1': {
+          'fileName': 'laudo-remoto.pdf',
+          'contentBase64': base64Encode(utf8.encode('PDF DO BACKUP')),
+        },
+      },
+    });
+
+    await BackupService().restoreBackupJson(backup, merge: true);
+
+    expect(await localPdf.readAsString(), 'PDF LOCAL');
+    final prefs = await SharedPreferences.getInstance();
+    final exams = jsonDecode(prefs.getString('exam_results_history_v1')!) as List;
+    expect(exams.single['pdfPath'], localPdf.path);
   });
 }
