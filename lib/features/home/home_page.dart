@@ -133,10 +133,17 @@ UpcomingSummary buildUpcomingSummary({
   final appointments = decode(appointmentsJson);
   for (final appointment in appointments) {
     final linkedId = appointment['preventiveRecordId'];
-    if (appointment['state'] == null || appointment['state'] == 'planned') {
-      if (linkedId is String && linkedId.isNotEmpty) {
-        scheduledPreventiveIds.add(linkedId);
-      }
+    final appointmentDate = appointment['date'] is String
+        ? DateTime.tryParse(appointment['date'] as String)
+        : null;
+    final isPlanned = appointment['state'] == null ||
+        appointment['state'] == 'planned';
+    if (isPlanned &&
+        appointmentDate != null &&
+        !appointmentDate.isBefore(today) &&
+        linkedId is String &&
+        linkedId.isNotEmpty) {
+      scheduledPreventiveIds.add(linkedId);
     }
     add(appointment, appointment: true);
   }
