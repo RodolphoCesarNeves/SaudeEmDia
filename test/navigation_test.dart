@@ -9,7 +9,7 @@ void main() {
     await tester.pumpWidget(const SaudeEmDiaApp());
     await tester.pumpAndSettle();
 
-    for (final label in [
+    const labels = [
       'Encontrar',
       'Agenda',
       'Prevenção',
@@ -19,12 +19,21 @@ void main() {
       'Vitaminas',
       'Backup',
       'Resumo',
-    ]) {
+    ];
+
+    for (final label in labels) {
       final item = find.text(label).last;
       await tester.ensureVisible(item);
       await tester.tap(item);
       await tester.pumpAndSettle();
     }
+
+    // O loop termina no Resumo; selecione Backup explicitamente para validar
+    // o conteúdo da página, sem depender acidentalmente da ordem da lista.
+    final backup = find.text('Backup').last;
+    await tester.ensureVisible(backup);
+    await tester.tap(backup);
+    await tester.pumpAndSettle();
 
     expect(find.text('Backup e restauração'), findsOneWidget);
     expect(find.text('Exportar backup JSON'), findsOneWidget);
