@@ -43,7 +43,7 @@ class _BackupPageState extends State<BackupPage> {
     }
   }
 
-  Future<void> _import() async {
+  Future<void> _import({required bool merge}) async {
     final selected = await FilePicker.platform.pickFiles(
       dialogTitle: 'Selecionar backup do Saúde em Dia',
       type: FileType.custom,
@@ -60,14 +60,13 @@ class _BackupPageState extends State<BackupPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Restaurar backup?'),
-        content: const Text(
-          'A restauração substituirá os dados atualmente salvos neste aplicativo pelos dados do arquivo selecionado. '
-          'Exporte o estado atual antes de continuar, se quiser mantê-lo.',
-        ),
+        title: Text(merge ? 'Sincronizar dados?' : 'Restaurar backup?'),
+        content: Text(merge
+          ? 'Os registros de consultas, exames, medicamentos, prevenção e favoritos serão mesclados pelo identificador. Para o perfil preventivo e de suplementação, prevalecerão os dados do arquivo.'
+          : 'A restauração substituirá os dados atualmente salvos neste aplicativo pelos dados do arquivo selecionado. Exporte o estado atual antes de continuar, se quiser mantê-lo.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Restaurar')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(merge ? 'Sincronizar' : 'Restaurar')),
         ],
       ),
     );
@@ -75,10 +74,10 @@ class _BackupPageState extends State<BackupPage> {
 
     setState(() => _working = true);
     try {
-      final count = await _service.restoreBackupJson(utf8.decode(bytes));
+      final count = await _service.restoreBackupJson(utf8.decode(bytes), merge: merge);
       if (!mounted) return;
       widget.onRestored();
-      _message('Backup restaurado. $count conjuntos de dados foram recuperados.');
+      _message(merge ? 'Sincronização concluída. $count conjuntos de dados foram atualizados.' : 'Backup restaurado. $count conjuntos de dados foram recuperados.');
     } catch (error) {
       _message('Restauração cancelada: $error', error: true);
     } finally {
@@ -124,9 +123,16 @@ class _BackupPageState extends State<BackupPage> {
         Card(child: ListTile(
           leading: const Icon(Icons.restore_page_outlined, size: 30),
           title: const Text('Importar e restaurar backup'),
-          subtitle: const Text('Seleciona um arquivo JSON e recupera os dados nele armazenados.'),
+          subtitle: const Text('Substitui os dados locais pelo conteúdo do arquivo JSON.'),
           trailing: const Icon(Icons.chevron_right),
-          onTap: _working ? null : _import,
+          onTap: _working ? null : () => _import(merge: false),
+        )),
+        Card(child: ListTile(
+          leading: const Icon(Icons.sync_rounded, size: 30),
+          title: const Text('Sincronizar com outro backup'),
+          subtitle: const Text('Mescla registros por identificador, sem apagar os registros locais diferentes.'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: _working ? null : () => _import(merge: true),
         )),
         if (_working) const Padding(
           padding: EdgeInsets.all(24),
@@ -153,10 +159,10 @@ class _BackupNotice extends StatelessWidget {
       Text('Importante', style: TextStyle(fontWeight: FontWeight.bold)),
       SizedBox(height: 6),
       Text('• Exporte o backup regularmente e guarde-o no Google Drive, computador ou outro local seguro.'),
-      Text('• A restauração substitui os dados locais atuais; faça uma exportação antes, se necessário.'),
+      Text('• Restaurar substitui os dados locais. Sincronizar mescla registros; dados de perfil são atualizados pelo arquivo importado.'),
       Text('• Laudos PDF disponíveis no aparelho são incluídos no JSON.'),
       Text('• O arquivo contém informações pessoais e de saúde. Mantenha-o protegido e não o compartilhe publicamente.'),
-      Text('• O backup não é sincronização automática em nuvem: para sincronizar entre aparelhos, será necessário importar o mesmo arquivo atualizado.'),
+      Text('• A sincronização é manual por arquivo JSON; não existe sincronização automática em nuvem.'),
     ]),
   );
 }
