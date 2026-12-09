@@ -63,7 +63,7 @@ class BackupService {
     });
   }
 
-  Future<int> restoreBackupJson(String source) async {
+  Future<int> restoreBackupJson(String source, {bool merge = false}) async {
     final decoded = jsonDecode(source);
     if (decoded is! Map) throw const FormatException('Arquivo JSON inválido.');
     final backup = Map<String, dynamic>.from(decoded);
@@ -79,15 +79,68 @@ class BackupService {
     }
 
     // Valida todos os tipos antes de apagar ou substituir qualquer dado.
-    final values = <String, dynamic>{};
+    final importedValues = <String, dynamic>{};
     for (final entry in rawPreferences.entries) {
       final value = entry.value;
       if (value == null || value is String || value is bool || value is int ||
           value is double || (value is List && value.every((v) => v is String))) {
-        values[entry.key.toString()] = value;
+        importedValues[entry.key.toString()] = value;
       } else {
         throw FormatException('Valor inválido no campo ${entry.key}.');
       }
+    }
+
+    final prefs = await SharedPreferences.getInstance();
+    final currentExamIds = <String>{};
+    final values = <String, dynamic>{};
+    if (merge) {
+      for (final key in prefs.getKeys()) {
+        values[key] = prefs.get(key);
+      }
+      final currentExams = values[_examResultsKey];
+      if (currentExams is String && currentExams.isNotEmpty) {
+        final list = jsonDecode(currentExams);
+        if (list is List) {
+          for (final item in list) {
+            if (item is Map && item['id'] != null) currentExamIds.add(item['id'].toString());
+          }
+        }
+      }
+      values.addAll(importedValues);
+      for (final key in [
+        'appointments_v1',
+        _examResultsKey,
+        'medication_history_v1',
+        'preventive_records_v1',
+        'provider_favorites_v1',
+      ]) {
+        final localRaw = prefs.getString(key);
+        final importedRaw = importedValues[key];
+        if (importedRaw is! String || importedRaw.isEmpty) continue;
+        final incoming = jsonDecode(importedRaw);
+        if (incoming is! List) throw FormatException('Lista inválida no campo $key.');
+        final local = localRaw == null || localRaw.isEmpty ? <dynamic>[] : jsonDecode(localRaw);
+        if (local is! List) throw FormatException('Dados locais inválidos no campo $key.');
+        final merged = <String, Map<String, dynamic>>{};
+        for (final item in [...local, ...incoming]) {
+          if (item is! Map) continue;
+          final record = Map<String, dynamic>.from(item);
+          final id = key == 'provider_favorites_v1'
+              ? ((record['cnes'] ?? '').toString().isNotEmpty
+                  ? 'CNES:${record['cnes']}'
+                  : 'MANUAL:${record['name']}|${record['city']}|${record['uf']}')
+              : (record['id'] ?? '').toString();
+          if (id.isNotEmpty) merged[id] = record;
+        }
+        values[key] = jsonEncode(merged.values.toList());
+      }
+      final deleted = <String>{
+        ...?prefs.getStringList('preventive_deleted_ids_v1'),
+        ...?importedValues['preventive_deleted_ids_v1'] as List<String>?,
+      };
+      if (deleted.isNotEmpty) values['preventive_deleted_ids_v1'] = deleted.toList();
+    } else {
+      values.addAll(importedValues);
     }
 
     final attachmentMap = backup['examPdfAttachments'];
@@ -112,7 +165,7 @@ class BackupService {
         final id = (record['id'] ?? '').toString();
         final attachment = attachments[id];
         if (attachment is! Map) {
-          item['pdfPath'] = '';
+          if (!(merge && currentExamIds.contains(id))) item['pdfPath'] = '';
           continue;
         }
         final data = Map<String, dynamic>.from(attachment);
@@ -127,7 +180,6 @@ class BackupService {
       values[_examResultsKey] = jsonEncode(exams);
     }
 
-    final prefs = await SharedPreferences.getInstance();
     // O backup representa o estado completo deste aplicativo.
     for (final key in prefs.getKeys()) {
       await prefs.remove(key);
