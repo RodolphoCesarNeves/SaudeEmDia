@@ -6,6 +6,7 @@ import '../preventive/preventive_page.dart';
 import '../favorites/favorites_page.dart';
 import '../medications/medication_history_page.dart';
 import '../exams/exam_results_page.dart';
+import '../supplements/supplements_page.dart';
 
 class ShellPage extends StatefulWidget {
   const ShellPage({super.key});
@@ -24,46 +25,65 @@ class _ShellPageState extends State<ShellPage> {
     const FavoritesPage(),
     const MedicationHistoryPage(),
     const ExamResultsPage(),
+    const SupplementsPage(),
   ];
 
-  void _navigate(int index) => setState(() => selected = index);
+  static const destinations = <(IconData, String)>[
+    (Icons.grid_view_rounded, 'Resumo'),
+    (Icons.medical_services_rounded, 'Encontrar'),
+    (Icons.calendar_month_rounded, 'Agenda'),
+    (Icons.health_and_safety_rounded, 'Prevenção'),
+    (Icons.star_rounded, 'Favoritos'),
+    (Icons.medication_outlined, 'Medicamentos'),
+    (Icons.biotech_outlined, 'Exames'),
+    (Icons.vaccines_outlined, 'Vitaminas'),
+  ];
+
+  void _navigate(int index) {
+    if (index < 0 || index >= pages.length) return;
+    setState(() => selected = index);
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        body: SafeArea(child: pages[selected]),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: selected,
-          onDestinationSelected: _navigate,
-          destinations: const [
-            NavigationDestination(
-              icon: Icon(Icons.grid_view_rounded),
-              label: 'Resumo',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.medical_services_rounded),
-              label: 'Encontrar',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.calendar_month_rounded),
-              label: 'Agenda',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.health_and_safety_rounded),
-              label: 'Prevenção',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.star_rounded),
-              label: 'Favoritos',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.medication_outlined),
-              label: 'Medicamentos',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.biotech_outlined),
-              label: 'Exames',
-            ),
-          ],
+    body: SafeArea(child: IndexedStack(index: selected, children: pages)),
+    bottomNavigationBar: SafeArea(
+      top: false,
+      child: SizedBox(
+        height: 70,
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+          child: Row(
+            children: List.generate(destinations.length, (index) {
+              final item = destinations[index];
+              final active = selected == index;
+              return Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 3),
+                child: Material(
+                  color: active ? Theme.of(context).colorScheme.secondaryContainer : Colors.transparent,
+                  borderRadius: BorderRadius.circular(18),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(18),
+                    onTap: () => _navigate(index),
+                    child: SizedBox(
+                      height: 54,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 13),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          Icon(item.$1, size: 21, color: active ? Theme.of(context).colorScheme.onSecondaryContainer : Theme.of(context).colorScheme.onSurfaceVariant),
+                          const SizedBox(width: 7),
+                          Text(item.$2, style: TextStyle(fontSize: 12, fontWeight: active ? FontWeight.bold : FontWeight.normal, color: active ? Theme.of(context).colorScheme.onSecondaryContainer : Theme.of(context).colorScheme.onSurfaceVariant)),
+                        ]),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }),
+          ),
         ),
-      );
+      ),
+    ),
+  );
 }
