@@ -88,6 +88,24 @@ jobs:
           path.write_text(source)
           print(f"Enabled core library desugaring in {path}")
           PY
+      - name: Configure release shrinking for PDFBox optional codecs
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          candidates = [Path("android/app/build.gradle.kts"), Path("android/app/build.gradle")]
+          path = next((p for p in candidates if p.exists()), None)
+          if path is None:
+              raise SystemExit("Android app Gradle file not found")
+          source = path.read_text()
+          if path.suffix == ".kts":
+              source = source.replace("isMinifyEnabled = true", "isMinifyEnabled = false")
+              source = source.replace("isShrinkResources = true", "isShrinkResources = false")
+          else:
+              source = source.replace("minifyEnabled true", "minifyEnabled false")
+              source = source.replace("shrinkResources true", "shrinkResources false")
+          path.write_text(source)
+          print("Disabled release R8 shrinking: PDFBox treats JPEG2000 decoder as optional")
+          PY
       - name: Resolve dependencies
         run: flutter pub get
       - name: Analyze
