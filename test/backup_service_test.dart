@@ -44,7 +44,7 @@ void main() {
 
     expect(restoredCount, 6);
     expect(prefs.getString('appointments_v1'), contains('Consulta'));
-    expect(prefs.getString('preventive_profile_v1'), contains('Feminino'));
+    expect(prefs.getString('preventive_profile_v1'), contains('Masculino'));
     expect(prefs.getString('provider_favorites_v1'), contains('Unidade de Saúde'));
     expect(prefs.getBool('appointment_notifications_enabled'), isTrue);
     expect(prefs.getStringList('preventive_deleted_ids_v1'), ['old-1']);
@@ -124,6 +124,28 @@ void main() {
     expect(favorites, hasLength(2));
     expect(prefs.getString('preventive_profile_v1'), contains('Feminino'));
   });
+  test('importa perfil preventivo do backup quando ainda não existe localmente', () async {
+    SharedPreferences.setMockInitialValues({
+      'appointments_v1': jsonEncode([
+        {'id': 'local-1', 'name': 'Consulta local'},
+      ]),
+    });
+    final backup = jsonEncode({
+      'format': BackupService.format,
+      'version': BackupService.version,
+      'preferences': {
+        'preventive_profile_v1': jsonEncode({'sex': 'Feminino'}),
+      },
+      'examPdfAttachments': <String, dynamic>{},
+    });
+
+    await BackupService().restoreBackupJson(backup, merge: true);
+    final prefs = await SharedPreferences.getInstance();
+
+    expect(prefs.getString('preventive_profile_v1'), contains('Feminino'));
+    expect(prefs.getString('appointments_v1'), contains('local-1'));
+  });
+
   test('mesclagem preserva o PDF local quando o exame já existe', () async {
     final temp = await Directory.systemTemp.createTemp('saude-em-dia-test-');
     addTearDown(() async {
