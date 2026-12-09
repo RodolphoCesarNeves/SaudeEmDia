@@ -44,7 +44,7 @@ void main() {
 
     expect(restoredCount, 6);
     expect(prefs.getString('appointments_v1'), contains('Consulta'));
-    expect(prefs.getString('preventive_profile_v1'), contains('Masculino'));
+    expect(prefs.getString('preventive_profile_v1'), contains('Feminino'));
     expect(prefs.getString('provider_favorites_v1'), contains('Unidade de Saúde'));
     expect(prefs.getBool('appointment_notifications_enabled'), isTrue);
     expect(prefs.getStringList('preventive_deleted_ids_v1'), ['old-1']);
@@ -122,7 +122,7 @@ void main() {
     expect(appointments, hasLength(3));
     expect(appointments.firstWhere((e) => e['id'] == 'shared-1')['name'], 'Versão local');
     expect(favorites, hasLength(2));
-    expect(prefs.getString('preventive_profile_v1'), contains('Feminino'));
+    expect(prefs.getString('preventive_profile_v1'), contains('Masculino'));
   });
   test('importa perfil preventivo do backup quando ainda não existe localmente', () async {
     SharedPreferences.setMockInitialValues({
