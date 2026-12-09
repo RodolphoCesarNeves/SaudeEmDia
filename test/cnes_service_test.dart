@@ -61,7 +61,7 @@ void main() {
 
       final results = await http.runWithClient(
         () => CnesService().search(city: 'Sume', uf: 'PB', term: 'hospital'),
-        () async => client,
+        () => client,
       );
 
       expect(results, hasLength(1));
@@ -78,7 +78,7 @@ void main() {
       await expectLater(
         http.runWithClient(
           () => CnesService().search(city: 'Sumé', uf: 'PB'),
-          () async => client,
+          () => client,
         ),
         throwsA(isA<Exception>()),
       );
@@ -95,7 +95,7 @@ void main() {
       await expectLater(
         http.runWithClient(
           () => CnesService().search(city: 'Sumé', uf: 'PB'),
-          () async => client,
+          () => client,
         ),
         throwsA(
           predicate(
@@ -116,7 +116,7 @@ void main() {
       await expectLater(
         http.runWithClient(
           () => CnesService().search(city: 'Sumé', uf: 'PB'),
-          () async => client,
+          () => client,
         ),
         throwsA(isA<FormatException>()),
       );
