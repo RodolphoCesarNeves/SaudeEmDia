@@ -82,4 +82,43 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('keep'), 'preservar');
   });
+
+  test('sincroniza listas mesclando registros sem duplicar identificadores', () async {
+    SharedPreferences.setMockInitialValues({
+      'appointments_v1': jsonEncode([
+        {'id': 'local-1', 'name': 'Consulta local'},
+        {'id': 'shared-1', 'name': 'Versão local'},
+      ]),
+      'provider_favorites_v1': jsonEncode([
+        {'cnes': '111', 'name': 'Unidade local', 'city': 'Cidade', 'uf': 'PB'},
+      ]),
+      'preventive_profile_v1': jsonEncode({'sex': 'Masculino'}),
+    });
+
+    final backup = jsonEncode({
+      'format': BackupService.format,
+      'version': BackupService.version,
+      'preferences': {
+        'appointments_v1': jsonEncode([
+          {'id': 'shared-1', 'name': 'Versão do backup'},
+          {'id': 'remote-1', 'name': 'Consulta remota'},
+        ]),
+        'provider_favorites_v1': jsonEncode([
+          {'cnes': '222', 'name': 'Unidade remota', 'city': 'Outra', 'uf': 'PB'},
+        ]),
+        'preventive_profile_v1': jsonEncode({'sex': 'Feminino'}),
+      },
+      'examPdfAttachments': <String, dynamic>{},
+    });
+
+    await BackupService().restoreBackupJson(backup, merge: true);
+    final prefs = await SharedPreferences.getInstance();
+    final appointments = jsonDecode(prefs.getString('appointments_v1')!) as List;
+    final favorites = jsonDecode(prefs.getString('provider_favorites_v1')!) as List;
+
+    expect(appointments, hasLength(3));
+    expect(appointments.firstWhere((e) => e['id'] == 'shared-1')['name'], 'Versão do backup');
+    expect(favorites, hasLength(2));
+    expect(prefs.getString('preventive_profile_v1'), contains('Feminino'));
+  });
 }
