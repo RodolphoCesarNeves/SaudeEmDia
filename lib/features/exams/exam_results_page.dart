@@ -131,7 +131,8 @@ class _ExamResultsPageState extends State<ExamResultsPage> {
       await SharePlus.instance.share(ShareParams(
         files: [XFile(r.pdfPath, name: r.pdfFileName.isEmpty ? 'laudo_exame.pdf' : r.pdfFileName)],
         subject: 'Laudo de ${r.examType} - ${_date(r.performedAt)}',
-        text: 'Laudo do exame: ${r.examType}\\nData: ${_date(r.performedAt)}',
+        text: 'Laudo do exame: ${r.examType}
+Data: ${_date(r.performedAt)}',
       ));
     } catch (e) {
       if (mounted) {
@@ -176,7 +177,9 @@ class _ExamResultsPageState extends State<ExamResultsPage> {
         const Text('Histórico de exames e resultados ao longo dos anos. Anexe o laudo em PDF para guardar o documento e tentar identificar os resultados automaticamente.',style:TextStyle(color:Colors.blueGrey)),
         const SizedBox(height:12),
         Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Text('Evolução dos resultados',style:Theme.of(context).textTheme.titleMedium),\n          const SizedBox(height:4),\n          const Text('Eixo X: data da coleta (dia/mês/ano) • Eixo Y: resultado numérico do marcador selecionado.',style:TextStyle(fontSize:11,color:Colors.blueGrey)),
+          Text('Evolução dos resultados',style:Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height:4),
+          const Text('Eixo X: data da coleta (dia/mês/ano) • Eixo Y: resultado numérico do marcador selecionado.',style:TextStyle(fontSize:11,color:Colors.blueGrey)),
           const SizedBox(height:8),
           DropdownButtonFormField<String>(value:chartTypes.contains(selectedChartType)?selectedChartType:null,isExpanded:true,decoration:const InputDecoration(labelText:'Tipo de exame para o gráfico'),items:chartTypes.map((v)=>DropdownMenuItem(value:v,child:Text(v,overflow:TextOverflow.ellipsis))).toList(),onChanged:(v)=>setState((){chartExam=v??'Todos';chartAnalyte='';})),
           if(analyteNames.isNotEmpty)DropdownButtonFormField<String>(value:effectiveAnalyte,isExpanded:true,decoration:const InputDecoration(labelText:'Marcador / resultado'),items:analyteNames.map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:(v)=>setState(()=>chartAnalyte=v??'')),
@@ -251,7 +254,13 @@ class _ExamBarPainter extends CustomPainter {
     final scale=maxValue==0?1:maxValue;
     final axis=Paint()..color=scheme.outlineVariant..strokeWidth=1;
     canvas.drawLine(Offset(chart.left,chart.bottom),Offset(chart.right,chart.bottom),axis);
-    canvas.drawLine(Offset(chart.left,chart.top),Offset(chart.left,chart.bottom),axis);\n    final axisLabel=TextPainter(text:TextSpan(text:'Resultado',style:TextStyle(color:scheme.onSurface,fontSize:9,fontWeight:FontWeight.w600)),textDirection:TextDirection.ltr)..layout();\n    canvas.save();\n    canvas.translate(5, chart.top + chart.height / 2 + axisLabel.width / 2);\n    canvas.rotate(-1.5708);\n    axisLabel.paint(canvas,Offset.zero);\n    canvas.restore();
+    canvas.drawLine(Offset(chart.left,chart.top),Offset(chart.left,chart.bottom),axis);
+    final axisLabel=TextPainter(text:TextSpan(text:'Resultado',style:TextStyle(color:scheme.onSurface,fontSize:9,fontWeight:FontWeight.w600)),textDirection:TextDirection.ltr)..layout();
+    canvas.save();
+    canvas.translate(5, chart.top + chart.height / 2 + axisLabel.width / 2);
+    canvas.rotate(-1.5708);
+    axisLabel.paint(canvas,Offset.zero);
+    canvas.restore();
     final slot=chart.width/points.length;
     final barWidth=(slot*0.55).clamp(8.0,36.0);
     final textStyle=TextStyle(color:scheme.onSurface,fontSize:9);
@@ -265,7 +274,11 @@ class _ExamBarPainter extends CustomPainter {
       valuePainter.paint(canvas,Offset(x+(barWidth-valuePainter.width)/2,(chart.bottom-height-16).clamp(0.0,chart.bottom)));
       final label=p.label;
       final labelPainter=TextPainter(text:TextSpan(text:label,style:textStyle),textDirection:TextDirection.ltr,maxLines:1)..layout(maxWidth:slot+4);
-      canvas.save();\n      canvas.translate(chart.left+slot*i+(slot-labelPainter.width)/2,chart.bottom+7);\n      canvas.rotate(-0.55);\n      labelPainter.paint(canvas,Offset.zero);\n      canvas.restore();
+      canvas.save();
+      canvas.translate(chart.left+slot*i+(slot-labelPainter.width)/2,chart.bottom+7);
+      canvas.rotate(-0.55);
+      labelPainter.paint(canvas,Offset.zero);
+      canvas.restore();
     }
   }
   @override bool shouldRepaint(covariant _ExamBarPainter old)=>old.points!=points||old.scheme!=scheme;
