@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../domain/preventive_profile.dart';
 import '../../domain/preventive_record.dart';
 import '../../services/preventive_repository.dart';
@@ -185,6 +187,36 @@ class _PreventivePageState extends State<PreventivePage> {
       const Text('Importante: estes itens são lembretes informativos, não prescrições. A idade/sexo não bastam para definir todos os exames. Sintomas, histórico, órgãos presentes, resultados anteriores e fatores de risco mudam a indicação. As regras precisam ser revistas quando as diretrizes oficiais forem atualizadas.',style:TextStyle(fontSize:12,color:Colors.blueGrey)),
     ]),floatingActionButton:FloatingActionButton.extended(onPressed:_addManual,icon:const Icon(Icons.add),label:const Text('Adicionar')));
   }
+  Future<void> _schedulePreventiveRecord(PreventiveRecord r) async {
+    final now=DateTime.now();
+    final initial= r.dueDate.isBefore(DateTime(now.year,now.month,now.day))
+        ? DateTime(now.year,now.month,now.day) : r.dueDate;
+    final date=await showDatePicker(context:context,initialDate:initial,firstDate:DateTime(now.year,now.month,now.day),lastDate:DateTime(2100),helpText:'Agendar prevenção');
+    if(date==null || !mounted)return;
+    final time=await showTimePicker(context:context,initialTime:const TimeOfDay(hour:9,minute:0));
+    if(time==null || !mounted)return;
+    final scheduled=DateTime(date.year,date.month,date.day,time.hour,time.minute);
+    final prefs=await SharedPreferences.getInstance();
+    final raw=prefs.getString('appointments_v1');
+    final appointments=<Map<String,dynamic>>[];
+    if(raw!=null){try{final decoded=jsonDecode(raw);if(decoded is List){appointments.addAll(decoded.whereType<Map>().map((e)=>Map<String,dynamic>.from(e)));}}catch(_){}}
+    final existing=appointments.indexWhere((a)=>a['preventiveRecordId']==r.id);
+    final item=<String,dynamic>{
+      'id':existing>=0?appointments[existing]['id']:'preventive_${r.id}',
+      'preventiveRecordId':r.id,
+      'name':'${r.category}: ${r.title}',
+      'type':r.category=='Consulta'?'Consulta':'Exame',
+      'place':r.location??'',
+      'doctor':r.professional??'',
+      'date':scheduled.toIso8601String(),
+      'state':'planned',
+    };
+    if(existing>=0){appointments[existing]=item;}else{appointments.add(item);}
+    await prefs.setString('appointments_v1',jsonEncode(appointments));
+    if(!mounted)return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(existing>=0?'Agendamento atualizado na Agenda.':'Agendamento incluído na Agenda.')));
+  }
+
   Widget _recordCard(PreventiveRecord r){
     final color=r.status==PreventiveStatus.completed?Colors.green:r.status==PreventiveStatus.notDone?Colors.red:Colors.orange;
     final label=r.status==PreventiveStatus.completed?'Realizado':r.status==PreventiveStatus.notDone?'Não realizado':'Pendente';
@@ -197,7 +229,7 @@ class _PreventivePageState extends State<PreventivePage> {
       if(r.guidance.isNotEmpty)Padding(padding:const EdgeInsets.only(top:7),child:Text(r.guidance,style:const TextStyle(fontSize:12,color:Colors.blueGrey))),
       if((r.professional??'').isNotEmpty|| (r.location??'').isNotEmpty)Padding(padding:const EdgeInsets.only(top:6),child:Text([r.professional,r.location].where((v)=>v!=null&&v.isNotEmpty).join(' • '),style:const TextStyle(fontSize:12))),
       Padding(padding:const EdgeInsets.only(top:5),child:Text('Fonte: ${r.source}',style:const TextStyle(fontSize:10,color:Colors.blueGrey))),
-      Align(alignment:Alignment.centerRight,child:Wrap(spacing:0,children:[
+      Align(alignment:Alignment.centerRight,child:Wrap(spacing:0,children:[\n        TextButton.icon(onPressed:()=>_schedulePreventiveRecord(r),icon:const Icon(Icons.calendar_month,size:16),label:const Text('Agendar')),
         TextButton.icon(onPressed:()=>_changeStatus(r,PreventiveStatus.pending),icon:const Icon(Icons.schedule,size:16),label:const Text('Pendente')),
         TextButton.icon(onPressed:()=>_changeStatus(r,PreventiveStatus.completed),icon:const Icon(Icons.check_circle_outline,size:16),label:const Text('Realizado')),
         TextButton.icon(onPressed:()=>_changeStatus(r,PreventiveStatus.notDone),icon:const Icon(Icons.cancel_outlined,size:16),label:const Text('Não realizado')),
