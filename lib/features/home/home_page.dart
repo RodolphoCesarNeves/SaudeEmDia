@@ -15,42 +15,19 @@ class HomePageState extends State<HomePage> {
 
   Future<void> refresh() async {
     final prefs = await SharedPreferences.getInstance();
-    final now = DateTime.now();
-    final items = <_Upcoming>[];
-    var c = 0, e = 0, v = 0;
-    void readList(String? raw, {required bool appointment}) {
-      if (raw == null) return;
-      try {
-        final decoded = jsonDecode(raw);
-        if (decoded is! List) return;
-        for (final value in decoded) {
-          if (value is! Map) continue;
-          final map = Map<String, dynamic>.from(value);
-          final date = DateTime.tryParse('${appointment ? map['date'] : map['dueDate']}');
-          if (date == null) continue;
-          final status = '${map[appointment ? 'state' : 'status'] ?? (appointment ? 'planned' : 'pending')}';
-          final pending = appointment ? status == 'planned' : status == 'pending';
-          if (!pending) continue;
-          final title = '${(appointment ? map['name'] : map['title']) ?? 'Compromisso'}';
-          final category = '${(appointment ? map['type'] : map['category']) ?? 'Prevenção'}';
-          if (!date.isBefore(DateTime(now.year, now.month, now.day))) {
-            if (category.toLowerCase().contains('consulta')) c++;
-            else if (category.toLowerCase().contains('vacina')) v++;
-            else if (category.toLowerCase().contains('exame')) e++;
-            final detail = appointment
-              ? [map['doctor'], map['place']]
-              : [map['professional'], map['location']];
-            items.add(_Upcoming(title: title, category: category, date: date,
-              detail: detail.where((x) => x != null && '$x'.trim().isNotEmpty).join(' • ')));
-          }
-        }
-      } catch (_) {}
-    }
-    readList(prefs.getString('appointments_v1'), appointment: true);
-    readList(prefs.getString('preventive_records_v1'), appointment: false);
-    items.sort((a,b) => a.date.compareTo(b.date));
+    final summary = buildUpcomingSummary(
+      appointmentsJson: prefs.getString('appointments_v1'),
+      preventiveJson: prefs.getString('preventive_records_v1'),
+      now: DateTime.now(),
+    );
     if (!mounted) return;
-    setState(() { upcoming = items; consultations = c; exams = e; vaccines = v; loading = false; });
+    setState(() {
+      upcoming = summary.items;
+      consultations = summary.consultations;
+      exams = summary.exams;
+      vaccines = summary.vaccines;
+      loading = false;
+    });
   }
 
   @override Widget build(BuildContext context) => RefreshIndicator(
@@ -99,6 +76,102 @@ class HomePageState extends State<HomePage> {
     ]),
   );
 }
+
+/// Consolida agenda e prevenção. Um registro preventivo já agendado na Agenda
+/// aparece uma única vez, usando os dados e o horário do compromisso.
+UpcomingSummary buildUpcomingSummary({
+  required String? appointmentsJson,
+  required String? preventiveJson,
+  required DateTime now,
+}) {
+  final items = <_Upcoming>[];
+  final scheduledPreventiveIds = <String>{};
+  var consultations = 0, exams = 0, vaccines = 0;
+  final today = DateTime(now.year, now.month, now.day);
+
+  List<Map<String, dynamic>> decode(String? raw) {
+    if (raw == null) return const [];
+    try {
+      final value = jsonDecode(raw);
+      if (value is! List) return const [];
+      return value.whereType<Map>().map((entry) =>
+          Map<String, dynamic>.from(entry)).toList();
+    } on FormatException {
+      return const [];
+    } on TypeError {
+      return const [];
+    }
+  }
+
+  void add(Map<String, dynamic> map, {required bool appointment}) {
+    final dateValue = appointment ? map['date'] : map['dueDate'];
+    final date = dateValue is String ? DateTime.tryParse(dateValue) : null;
+    if (date == null || date.isBefore(today)) return;
+    final status = '${map[appointment ? 'state' : 'status'] ??
+        (appointment ? 'planned' : 'pending')}';
+    if (status != (appointment ? 'planned' : 'pending')) return;
+    final title = '${(appointment ? map['name'] : map['title']) ?? 'Compromisso'}';
+    final category = '${(appointment ? map['type'] : map['category']) ?? 'Prevenção'}';
+    if (category.toLowerCase().contains('consulta')) {
+      consultations++;
+    } else if (category.toLowerCase().contains('vacina')) {
+      vaccines++;
+    } else if (category.toLowerCase().contains('exame')) {
+      exams++;
+    }
+    final detail = appointment
+        ? [map['doctor'], map['place']]
+        : [map['professional'], map['location']];
+    items.add(_Upcoming(
+      title: title,
+      category: category,
+      date: date,
+      detail: detail.where((x) => x != null && '$x'.trim().isNotEmpty).join(' • '),
+    ));
+  }
+
+  final appointments = decode(appointmentsJson);
+  for (final appointment in appointments) {
+    final linkedId = appointment['preventiveRecordId'];
+    final appointmentDate = appointment['date'] is String
+        ? DateTime.tryParse(appointment['date'] as String)
+        : null;
+    final isPlanned = appointment['state'] == null ||
+        appointment['state'] == 'planned';
+    if (isPlanned &&
+        appointmentDate != null &&
+        !appointmentDate.isBefore(today) &&
+        linkedId is String &&
+        linkedId.isNotEmpty) {
+      scheduledPreventiveIds.add(linkedId);
+    }
+    add(appointment, appointment: true);
+  }
+  for (final record in decode(preventiveJson)) {
+    final id = record['id'];
+    if (id is String && scheduledPreventiveIds.contains(id)) continue;
+    add(record, appointment: false);
+  }
+  items.sort((a, b) => a.date.compareTo(b.date));
+  return UpcomingSummary(
+    items: items,
+    consultations: consultations,
+    exams: exams,
+    vaccines: vaccines,
+  );
+}
+
+class UpcomingSummary {
+  final List<_Upcoming> items;
+  final int consultations, exams, vaccines;
+  const UpcomingSummary({
+    required this.items,
+    required this.consultations,
+    required this.exams,
+    required this.vaccines,
+  });
+}
+
 class _Upcoming {
   final String title, category, detail; final DateTime date;
   const _Upcoming({required this.title, required this.category, required this.date, required this.detail});
