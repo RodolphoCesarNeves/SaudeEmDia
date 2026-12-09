@@ -25,6 +25,7 @@ class PreventiveProfile {
   final DateTime? personalCancerLastFollowup;
   final int? personalCancerFollowupMonths;
   final bool undergoingCancerTreatment;
+  final String personalCancerStatus;
   final bool immunosuppressed;
   final DateTime? lastCovidVaccine;
   final DateTime? lastInfluenzaVaccine;
@@ -54,6 +55,7 @@ class PreventiveProfile {
     this.personalCancerLastFollowup,
     this.personalCancerFollowupMonths,
     this.undergoingCancerTreatment = false,
+    this.personalCancerStatus = 'Já tratado / em acompanhamento',
     this.immunosuppressed = false,
     this.lastCovidVaccine,
     this.lastInfluenzaVaccine,
@@ -82,7 +84,7 @@ class PreventiveProfile {
     'personalCancerDiagnosisYear': personalCancerDiagnosisYear,
     'personalCancerLastFollowup': personalCancerLastFollowup?.toIso8601String(),
     'personalCancerFollowupMonths': personalCancerFollowupMonths,
-    'undergoingCancerTreatment': undergoingCancerTreatment, 'immunosuppressed': immunosuppressed,
+    'undergoingCancerTreatment': undergoingCancerTreatment, 'personalCancerStatus': personalCancerStatus, 'immunosuppressed': immunosuppressed,
     'lastCovidVaccine': lastCovidVaccine?.toIso8601String(),
     'lastInfluenzaVaccine': lastInfluenzaVaccine?.toIso8601String(),
     'mentalHealthConditions': mentalHealthConditions,
@@ -114,6 +116,7 @@ class PreventiveProfile {
     personalCancerLastFollowup: json['personalCancerLastFollowup'] == null ? null : DateTime.parse(json['personalCancerLastFollowup'] as String),
     personalCancerFollowupMonths: json['personalCancerFollowupMonths'] as int?,
     undergoingCancerTreatment: json['undergoingCancerTreatment'] as bool? ?? false,
+    personalCancerStatus: json['personalCancerStatus'] as String? ?? ((json['undergoingCancerTreatment'] as bool? ?? false) ? 'Em tratamento' : 'Já tratado / em acompanhamento'),
     immunosuppressed: json['immunosuppressed'] as bool? ?? false,
     lastCovidVaccine: json['lastCovidVaccine'] == null ? null : DateTime.parse(json['lastCovidVaccine'] as String),
     lastInfluenzaVaccine: json['lastInfluenzaVaccine'] == null ? null : DateTime.parse(json['lastInfluenzaVaccine'] as String),

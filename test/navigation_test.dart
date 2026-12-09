@@ -1,35 +1,41 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:saude_em_dia/app.dart';
 
 void main() {
-  setUp(() {
-    SharedPreferences.setMockInitialValues({});
-  });
+  setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  testWidgets('navegação inferior seleciona as quatro seções', (tester) async {
+  testWidgets('navegação horizontal disponibiliza todas as telas', (tester) async {
     await tester.pumpWidget(const SaudeEmDiaApp());
+    await tester.pumpAndSettle();
 
-    final navigation = find.byType(NavigationBar);
-    expect(navigation, findsOneWidget);
-    expect(tester.widget<NavigationBar>(navigation).selectedIndex, 0);
+    const labels = [
+      'Encontrar',
+      'Agenda',
+      'Prevenção',
+      'Favoritos',
+      'Medicamentos',
+      'Exames',
+      'Vitaminas',
+      'Backup',
+      'Resumo',
+    ];
 
-    for (final entry in <(String, int)>[
-      ('Encontrar', 1),
-      ('Agenda', 2),
-      ('Prevenção', 3),
-      ('Favoritos', 4),
-      ('Resumo', 0),
-    ]) {
-      await tester.tap(find.text(entry.$1).last);
-      await tester.pump(const Duration(milliseconds: 700));
-      await tester.pump();
-      expect(
-        tester.widget<NavigationBar>(navigation).selectedIndex,
-        entry.$2,
-        reason: 'A seção ${entry.$1} deve ficar selecionada',
-      );
+    for (final label in labels) {
+      final item = find.text(label).last;
+      await tester.ensureVisible(item);
+      await tester.tap(item);
+      await tester.pumpAndSettle();
     }
+
+    // O loop termina no Resumo; selecione Backup explicitamente para validar
+    // o conteúdo da página, sem depender acidentalmente da ordem da lista.
+    final backup = find.text('Backup').last;
+    await tester.ensureVisible(backup);
+    await tester.tap(backup);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Backup e restauração'), findsOneWidget);
+    expect(find.text('Exportar backup JSON'), findsOneWidget);
   });
 }

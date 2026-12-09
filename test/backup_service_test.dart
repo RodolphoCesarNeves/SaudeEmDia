@@ -1,0 +1,124 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:saude_em_dia/services/backup_service.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  test('exporta e restaura todas as preferências locais em JSON', () async {
+    SharedPreferences.setMockInitialValues({
+      'appointments_v1': jsonEncode([
+        {'id': 'a1', 'name': 'Consulta', 'date': '2026-12-10T09:00:00.000'}
+      ]),
+      'preventive_profile_v1': jsonEncode({'sex': 'Feminino', 'hasCervix': true}),
+      'provider_favorites_v1': jsonEncode([
+        {'cnes': '123', 'name': 'Unidade de Saúde'}
+      ]),
+      'appointment_notifications_enabled': true,
+      'preventive_deleted_ids_v1': <String>['old-1'],
+      'supplement_profile_v1': jsonEncode({'activity': 'Ativo'}),
+    });
+
+    final service = BackupService();
+    final backup = await service.createBackupJson();
+    final decoded = jsonDecode(backup) as Map<String, dynamic>;
+
+    expect(decoded['format'], BackupService.format);
+    expect(decoded['version'], BackupService.version);
+    expect(decoded['preferences'], isA<Map>());
+
+    SharedPreferences.setMockInitialValues({
+      'appointments_v1': 'dados novos que serão substituídos',
+      'temporary_key': 'remover',
+    });
+
+    final restoredCount = await service.restoreBackupJson(backup);
+    final prefs = await SharedPreferences.getInstance();
+
+    expect(restoredCount, 6);
+    expect(prefs.getString('appointments_v1'), contains('Consulta'));
+    expect(prefs.getString('preventive_profile_v1'), contains('Feminino'));
+    expect(prefs.getString('provider_favorites_v1'), contains('Unidade de Saúde'));
+    expect(prefs.getBool('appointment_notifications_enabled'), isTrue);
+    expect(prefs.getStringList('preventive_deleted_ids_v1'), ['old-1']);
+    expect(prefs.getString('supplement_profile_v1'), contains('Ativo'));
+    expect(prefs.containsKey('temporary_key'), isFalse);
+  });
+
+  test('rejeita arquivo de outro formato sem apagar dados existentes', () async {
+    SharedPreferences.setMockInitialValues({'keep': 'preservar'});
+    final service = BackupService();
+
+    await expectLater(
+      service.restoreBackupJson(jsonEncode({
+        'format': 'outro_app',
+        'version': 1,
+        'preferences': <String, dynamic>{},
+      })),
+      throwsFormatException,
+    );
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('keep'), 'preservar');
+  });
+
+  test('rejeita versão desconhecida sem alterar preferências', () async {
+    SharedPreferences.setMockInitialValues({'keep': 'preservar'});
+    final service = BackupService();
+
+    await expectLater(
+      service.restoreBackupJson(jsonEncode({
+        'format': BackupService.format,
+        'version': 999,
+        'preferences': <String, dynamic>{},
+      })),
+      throwsFormatException,
+    );
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('keep'), 'preservar');
+  });
+
+  test('sincroniza listas mesclando registros sem duplicar identificadores', () async {
+    SharedPreferences.setMockInitialValues({
+      'appointments_v1': jsonEncode([
+        {'id': 'local-1', 'name': 'Consulta local'},
+        {'id': 'shared-1', 'name': 'Versão local'},
+      ]),
+      'provider_favorites_v1': jsonEncode([
+        {'cnes': '111', 'name': 'Unidade local', 'city': 'Cidade', 'uf': 'PB'},
+      ]),
+      'preventive_profile_v1': jsonEncode({'sex': 'Masculino'}),
+    });
+
+    final backup = jsonEncode({
+      'format': BackupService.format,
+      'version': BackupService.version,
+      'preferences': {
+        'appointments_v1': jsonEncode([
+          {'id': 'shared-1', 'name': 'Versão do backup'},
+          {'id': 'remote-1', 'name': 'Consulta remota'},
+        ]),
+        'provider_favorites_v1': jsonEncode([
+          {'cnes': '222', 'name': 'Unidade remota', 'city': 'Outra', 'uf': 'PB'},
+        ]),
+        'preventive_profile_v1': jsonEncode({'sex': 'Feminino'}),
+      },
+      'examPdfAttachments': <String, dynamic>{},
+    });
+
+    await BackupService().restoreBackupJson(backup, merge: true);
+    final prefs = await SharedPreferences.getInstance();
+    final appointments = jsonDecode(prefs.getString('appointments_v1')!) as List;
+    final favorites = jsonDecode(prefs.getString('provider_favorites_v1')!) as List;
+
+    expect(appointments, hasLength(3));
+    expect(appointments.firstWhere((e) => e['id'] == 'shared-1')['name'], 'Versão do backup');
+    expect(favorites, hasLength(2));
+    expect(prefs.getString('preventive_profile_v1'), contains('Feminino'));
+  });
+}
