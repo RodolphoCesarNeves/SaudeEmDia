@@ -190,6 +190,10 @@ class BackupService {
         if (item is! Map) continue;
         final record = Map<String, dynamic>.from(item);
         final id = (record['id'] ?? '').toString();
+        // Na mesclagem, o exame que já existe no aparelho mantém também
+        // seu PDF local. O anexo do backup pode pertencer a outra versão
+        // do mesmo ID e não deve sobrescrever silenciosamente o arquivo.
+        if (merge && currentExamIds.contains(id)) continue;
         final attachment = attachments[id];
         if (attachment is! Map) {
           if (!(merge && currentExamIds.contains(id))) item['pdfPath'] = '';
