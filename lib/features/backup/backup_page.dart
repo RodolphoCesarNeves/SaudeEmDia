@@ -68,7 +68,7 @@ class _BackupPageState extends State<BackupPage> {
       builder: (dialogContext) => AlertDialog(
         title: Text(merge ? 'Sincronizar dados?' : 'Restaurar backup?'),
         content: Text(merge
-          ? 'Os registros de consultas, exames, medicamentos, prevenção e favoritos serão mesclados pelo identificador. Para os perfis preventivo e de suplementação, prevalecerão os dados do arquivo.'
+          ? 'Os registros de consultas, exames, medicamentos, prevenção e favoritos serão mesclados pelo identificador. Os perfis preventivo e de suplementação já existentes neste aparelho serão preservados; os dados do arquivo serão usados somente se o perfil local ainda não existir.'
           : 'A restauração substituirá os dados atualmente salvos neste aplicativo pelos dados do arquivo selecionado. Exporte o estado atual antes de continuar, se quiser mantê-lo.'),
         actions: [
           TextButton(
