@@ -37,6 +37,27 @@ class ExamResultParser {
     'Vitamina B12': ['vitamina b12', 'vit b12', 'cobalamina'],
     'Vitamina D (25-OH)': ['vitamina d - 25 hidroxi', '25-hidroxivitamina d', '25-oh vitamina d', '25 hidroxi vitamina d', 'vitamina d'],
     'Ácido fólico': ['acido folico', 'folato'],
+    'Apolipoproteína B': ['apolipoproteina b', 'apob'],
+    'Lipoproteína (a)': ['lipoproteina a', 'lp a'],
+    'HOMA-IR': ['homa ir', 'homa-ir'],
+    'Relação albumina/creatinina': ['microalbuminuria relacao albumina creatinina', 'relacao albumina creatinina', 'acr'],
+    'Cor da urina': ['cor da urina', 'cor'],
+    'Aspecto urinário': ['aspecto urinario', 'aspecto'],
+    'Proteína urinária': ['proteinas urinarias', 'proteinas', 'proteinuria'],
+    'Glicose urinária': ['glicose urinaria', 'glicosuria'],
+    'Corpos cetônicos': ['corpos cetonicos', 'cetonas urinarias'],
+    'Hemoglobina urinária': ['hemoglobina urinaria'],
+    'Bilirrubina urinária': ['bilirrubina urinaria'],
+    'Urobilinogênio': ['urobilinogenio'],
+    'Hemácias urinárias': ['hemacias urinarias'],
+    'Bactérias urinárias': ['bacterias urinarias', 'bacterias'],
+    'Células epiteliais': ['celulas epiteliais'],
+    'Leveduras urinárias': ['leveduras urinarias', 'leveduras'],
+    'Cilindros urinários': ['cilindros urinarios'],
+    'Cristais urinários': ['cristais urinarios'],
+    'Filamentos de muco': ['filamentos de muco'],
+    'pH urinário': ['ph urinario', 'ph'],
+    'Densidade urinária': ['densidade urinaria', 'densidade'],
     'Creatinina': ['creatinina', 'creatinine'],
     'Cistatina C': ['cistatina c', 'cystatin c'],
     'Fósforo': ['fosforo', 'fosfato'],
@@ -235,9 +256,16 @@ class ExamResultParser {
     if (candidateText.trim().isEmpty) return null;
 
     final match = RegExp(
-      r'(?<![a-zA-Z])([<>]?\s*[-+]?\d{1,3}(?:\.\d{3})*(?:[.,]\d+)?|[<>]?\s*[-+]?\d+(?:[.,]\d+)?)',
+      r'(?<![a-zA-Z])([<>]?\\s*[-+]?\\d{1,3}(?:\\.\\d{3})*(?:[.,]\\d+)?|[<>]?\\s*[-+]?\\d+(?:[.,]\\d+)?)',
     ).firstMatch(candidateText);
-    if (match == null) return null;
+    if (match == null) {
+      final qualitative = RegExp(
+        r'\\b(ausente|presente|negativo|negativa|positivo|positiva|normal|alterado|alterada|raro|raros|escasso|escassos|abundante|amarelo citrino|amarelo|ambar|limpido|turvo)\\b',
+        caseSensitive: false,
+      ).firstMatch(candidateText.trim());
+      if (qualitative == null) return null;
+      return _ParsedValue(value: qualitative.group(0)!.toLowerCase(), unit: '');
+    }
     var token = match.group(1)!.replaceAll(RegExp(r'\s+'), '');
     token = token.replaceFirst(RegExp(r'^[<>]'), '');
     if (token.isEmpty || RegExp(r'^\d{1,2}[/.]\d{1,2}[/.]\d{2,4}$').hasMatch(token)) return null;
