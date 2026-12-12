@@ -187,6 +187,43 @@ TSH Ultra Sensivel 3,00 mUI/L
     expect(value('TSH'), 3);
   });
 
+
+  test('recognizes additional analytes and qualitative urinalysis from scanned pages', () {
+    const report = '''
+ACIDO FOLICO 7,96 ng/mL
+VITAMINA B12 519 ng/L
+APOLIPOPROTEINA B 108 mg/dL
+LIPOPROTEINA - Lp(a) 40,6 mg/dL
+MICROALBUMINURIA - Relacao Albumina/Creatinina RESULTADO 11 mg/g de creatinina
+COR Amarelo Citrino
+ASPECTO Limpido
+pH 6,0
+DENSIDADE 1,024
+PROTEINAS Ausente
+GLICOSE Ausente
+CORPOS CETONICOS Ausente
+HEMOGLOBINA Ausente
+BILIRRUBINA Ausente
+UROBILINOGENIO Normal
+NITRITO Negativo
+BACTERIAS Ausentes
+''';
+    final values = ExamResultParser.parse(report);
+    double numeric(String name) => values.firstWhere((e) => e.name == name).numericValue!;
+    String qualitative(String name) => values.firstWhere((e) => e.name == name).value;
+    expect(numeric('Ácido fólico'), 7.96);
+    expect(numeric('Vitamina B12'), 519);
+    expect(numeric('Apolipoproteína B'), 108);
+    expect(numeric('Lipoproteína (a)'), 40.6);
+    expect(numeric('Relação albumina/creatinina'), 11);
+    expect(qualitative('Cor da urina'), contains('amarelo'));
+    expect(qualitative('Aspecto urinário'), 'limpido');
+    expect(numeric('pH urinário'), 6);
+    expect(numeric('Densidade urinária'), 1.024);
+    expect(qualitative('Proteína urinária'), 'ausente');
+    expect(qualitative('Nitrito urinário'), 'negativo');
+  });
+
   test('serializes exam record, PDF metadata and analytes', () {
     final record = ExamResultRecord(
       id: 'e1',
