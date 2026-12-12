@@ -65,7 +65,7 @@ class ExamResultParser {
     'Capacidade latente de ligação do ferro': ['capacidade latente de ligacao do ferro', 'cllf'],
 
     'Ureia': ['ureia', 'urea'],
-    'TFG estimada': ['taxa de filtracao glomerular', 'tfg', 'egfr'],
+    'TFG estimada': ['estimativa do ritmo de filtracao glomerular', 'taxa de filtracao glomerular', 'tfg', 'egfr'],
     'Ácido úrico': ['acido urico', 'uric acid'],
     'Sódio': ['sodio', 'sodium'],
     'Potássio': ['potassio', 'potassium'],
