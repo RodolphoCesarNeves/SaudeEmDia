@@ -4,6 +4,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:read_pdf_text/read_pdf_text.dart';
 import 'package:pdfx/pdfx.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
+import 'exam_result_parser.dart';
 
 class ImportedExamPdf {
   final String path;
@@ -32,7 +33,7 @@ class ExamPdfService {
     var usedOcr = false;
     if (Platform.isAndroid || Platform.isIOS) {
       try { extracted = (await ReadPdfText.getPDFtext(path)).trim(); } catch (_) { extracted = ''; }
-      if (extracted.length < 120) {
+      if (extracted.length < 120 || ExamResultParser.parse(extracted).length < 2) {
         try {
           final ocrText = await _extractTextWithOcr(path);
           if (ocrText.trim().length > extracted.length) {
