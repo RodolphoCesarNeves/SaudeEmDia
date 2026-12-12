@@ -36,7 +36,9 @@ class ExamPdfService {
       if (extracted.length < 120 || ExamResultParser.parse(extracted).length < 2) {
         try {
           final ocrText = await _extractTextWithOcr(path);
-          if (ocrText.trim().length > extracted.length) {
+          final existingCount = ExamResultParser.parse(extracted).length;
+          final ocrCount = ExamResultParser.parse(ocrText).length;
+          if (ocrCount > existingCount || ocrText.trim().length > extracted.length) {
             extracted = ocrText;
             usedOcr = true;
           }
