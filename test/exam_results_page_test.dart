@@ -119,6 +119,16 @@ void main() {
 
     expect(find.textContaining('Vitamina B12'), findsOneWidget);
     expect(find.textContaining('519 pg/mL'), findsOneWidget);
+
+    await tester.tap(find.byType(PopupMenuButton<String>).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Editar'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).at(3), '520');
+    await tester.tap(find.text('Salvar').last);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('520 pg/mL'), findsOneWidget);
+
     await tester.tap(find.text('Salvar registro'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Vitamina B12: 519 pg/mL'), findsOneWidget);
