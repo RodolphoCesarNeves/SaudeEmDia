@@ -103,6 +103,90 @@ ALANINA AMINO TRANSFERASE 41 U/L
     expect(values.firstWhere((e) => e.name == 'TGP (ALT)').numericValue, 41);
   });
 
+
+  test('recognizes scanned Centro de Diagnostico report OCR text across hematology and chemistry pages', () {
+    const report = '''
+HEMOGRAMA COMPLETO
+Hematocrito 41,30 %
+Hemoglobina 14,70 g/dL
+Hemacias 4,74 milhoes/mm3
+RDW 11,20
+Volume Corpuscular Medio (VCM) 87,13
+Hemoglobina Corp. Media (HCM) 29,74
+Concentracao Hemoglobina (CHCM) 34,14
+Leucocitos 6.120 /mm3
+Segmentados 60,3 % 3690,36 /mm3
+Eosinofilos 2,3 % 140,76 /mm3
+Basofilos 0,0 % 0 /mm3
+Linfocitos 28,4 % 1738,08 /mm3
+Monocitos 6,0 % 367,2 /mm3
+Contagem de Plaquetas 281 mil/mm3
+VPM 10,2 fL
+Hemoglobina Glicada (A1C) RESULTADO 4,5 %
+Glicemia Media Estimada 82,45
+Ureia 37 mg/dL
+Creatinina 1,15 mg/dL
+Acido Urico 6,5 mg/dL
+Cistatina C 0,75 mg/L
+Colesterol Total 192 mg/dL
+Colesterol HDL 29 mg/dL
+Colesterol LDL 138 mg/dL
+Triglicerides 134 mg/dL
+AST/TGO 28 U/L
+ALT/TGP 41 U/L
+Gama GT 38 U/L
+Bilirrubina Total 1,17 mg/dL
+Bilirrubina Direta 0,38 mg/dL
+Bilirrubina Indireta 0,79 mg/dL
+Fosfatase Alcalina 75 U/L
+Sodio 140,00 mEq/L
+Potassio 4,20 mEq/L
+Reserva Alcalina 29,00 mEq/L
+Calcio 10,08 mg/dL
+25-Hidroxivitamina D 33,9 ng/mL
+Fosforo 3,6 mg/dL
+Ferro Serico 127,74 mcg/dL
+Indice de Saturacao da Transferrina 42,97 %
+Ferritina Serica 912 microg/L
+Albumina Dosagem 4,91 g/dL
+Proteinas Totais 7,00 g/dL
+Paratormonio Molecula Intacta 42,0 pg/mL
+T4 Livre 1,3 ng/dL
+TSH Ultra Sensivel 3,00 mUI/L
+''';
+    final values = ExamResultParser.parse(report);
+    double value(String name) => values.firstWhere((e) => e.name == name).numericValue!;
+    expect(value('Hematócrito'), 41.30);
+    expect(value('Hemoglobina'), 14.70);
+    expect(value('VCM'), 87.13);
+    expect(value('Leucócitos'), 6120);
+    expect(value('Plaquetas'), 281);
+    expect(value('Ureia'), 37);
+    expect(value('Creatinina'), 1.15);
+    expect(value('Cistatina C'), 0.75);
+    expect(value('Colesterol total'), 192);
+    expect(value('Colesterol HDL'), 29);
+    expect(value('Colesterol LDL'), 138);
+    expect(value('Triglicerídeos'), 134);
+    expect(value('TGO (AST)'), 28);
+    expect(value('TGP (ALT)'), 41);
+    expect(value('Gama-GT'), 38);
+    expect(value('Bilirrubina total'), 1.17);
+    expect(value('Bilirrubina direta'), 0.38);
+    expect(value('Bilirrubina indireta'), 0.79);
+    expect(value('Sódio'), 140);
+    expect(value('Potássio'), 4.20);
+    expect(value('Vitamina D (25-OH)'), 33.9);
+    expect(value('Fósforo'), 3.6);
+    expect(value('Ferro sérico'), 127.74);
+    expect(value('Ferritina'), 912);
+    expect(value('Albumina'), 4.91);
+    expect(value('Proteínas totais'), 7);
+    expect(value('PTH'), 42);
+    expect(value('T4 livre'), 1.3);
+    expect(value('TSH'), 3);
+  });
+
   test('serializes exam record, PDF metadata and analytes', () {
     final record = ExamResultRecord(
       id: 'e1',
