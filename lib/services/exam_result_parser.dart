@@ -227,7 +227,7 @@ class ExamResultParser {
     // OCR often repeats a marker abbreviation in parentheses (e.g. HbA1c).
     // Remove that label before searching for the numeric result to avoid
     // mistaking the "1" in A1C for the measured value.
-    final cleanedTail = tail.replaceAll(RegExp(r'\\([^)]*\\)'), ' ');
+    final cleanedTail = tail.replaceAll(RegExp(r'\([^)]*\)'), ' ');
     final normalized = _normalize(cleanedTail);
     if (RegExp(r'\b(valor de referencia|valores de referencia|referencia|resultado anterior|resultados anteriores|metodo|material|desejavel|normal|risco)\b').hasMatch(normalized)) {
       return null;
