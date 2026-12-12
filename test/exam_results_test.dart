@@ -80,6 +80,13 @@ Resultados Anteriores: 22/11/24 (24)05/01/21 (28)
     expect(values.firstWhere((e) => e.name == 'Vitamina D (25-OH)').numericValue, 43);
   });
 
+  test('recognizes Spanish spelling TRIGLICERIDES when OCR omits the final O', () {
+    const report = 'TRIGLICERIDES\\nRESULTADO 181,0 mg/dL';
+    final values = ExamResultParser.parse(report);
+    expect(values.single.name, 'Triglicerídeos');
+    expect(values.single.numericValue, 181);
+  });
+
   test('recognizes chemistry markers from the 16-page report', () {
     const report = '''
 COLESTEROL HDL 29 mg/dL
