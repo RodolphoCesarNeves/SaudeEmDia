@@ -31,7 +31,7 @@ class ExamResultParser {
     'Colesterol LDL': ['colesterol ldl', 'ldl-c', 'ldl'],
     'Colesterol HDL': ['colesterol hdl', 'hdl-c', 'hdl'],
     'Colesterol VLDL': ['colesterol vldl', 'vldl'],
-    'Triglicerídeos': ['triglicerideos', 'triglycerides'],
+    'Triglicerídeos': ['triglicerideos', 'triglicerides', 'triglycerides'],
     'Ferritina': ['ferritina', 'ferritin'],
     'Ferro sérico': ['ferro serico', 'ferro', 'iron'],
     'Vitamina B12': ['vitamina b12', 'vit b12', 'cobalamina'],
