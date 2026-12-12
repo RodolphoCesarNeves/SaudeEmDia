@@ -1,13 +1,13 @@
 import '../domain/exam_result_record.dart';
 
 class ExamResultParser {
-  static const Map<String, List<String>> _aliases = {
+  static const Map<String, List<String>> aliases = {
     'Hemoglobina glicada': ['hemoglobina glicada', 'hba1c', 'a1c'],
     'Hemoglobina': ['hemoglobina', 'hb'],
     'Hematócrito': ['hematocrito', 'ht'],
     'Leucócitos': ['leucocitos', 'globulos brancos', 'white blood cells', 'wbc'],
     'Hemácias': ['hemacias', 'eritrocitos'],
-    'Plaquetas': ['plaquetas', 'platelets'],
+    'Plaquetas': ['contagem de plaquetas', 'plaquetas', 'platelets'],
     'Glicemia': ['glicemia', 'glicose', 'glucose'],
     'Colesterol total': ['colesterol total', 'col total', 'total cholesterol'],
     'Colesterol LDL': ['colesterol ldl', 'ldl-c', 'ldl'],
@@ -15,9 +15,9 @@ class ExamResultParser {
     'Colesterol VLDL': ['colesterol vldl', 'vldl'],
     'Triglicerídeos': ['triglicerideos', 'triglycerides'],
     'Ferritina': ['ferritina', 'ferritin'],
-    'Ferro sérico': ['ferro serico', 'iron'],
+    'Ferro sérico': ['ferro serico', 'ferro', 'iron'],
     'Vitamina B12': ['vitamina b12', 'vit b12', 'cobalamina'],
-    'Vitamina D (25-OH)': ['vitamina d', '25-oh vitamina d', '25-hidroxivitamina d'],
+    'Vitamina D (25-OH)': ['vitamina d - 25 hidroxi', '25-hidroxivitamina d', '25-oh vitamina d', '25 hidroxi vitamina d', 'vitamina d'],
     'Ácido fólico': ['acido folico', 'folato'],
     'Creatinina': ['creatinina', 'creatinine'],
     'Ureia': ['ureia', 'urea'],
@@ -27,15 +27,19 @@ class ExamResultParser {
     'Potássio': ['potassio', 'potassium'],
     'Cálcio': ['calcio', 'calcium'],
     'Magnésio': ['magnesio', 'magnesium'],
-    'TGO (AST)': ['tgo', 'ast', 'aspartato aminotransferase'],
-    'TGP (ALT)': ['tgp', 'alt', 'alanina aminotransferase'],
-    'Gama-GT': ['gama gt', 'ggt', 'gama glutamil'],
+    'TGO (AST)': ['aspartato amino transferase', 'aspartato aminotransferase', 'tgo', 'ast'],
+    'TGP (ALT)': ['alanina amino transferase', 'alanina aminotransferase', 'tgp', 'alt'],
+    'Gama-GT': ['gama glutamil transferase', 'gama gt', 'ggt', 'gama glutamil'],
     'Fosfatase alcalina': ['fosfatase alcalina', 'alkaline phosphatase'],
     'Bilirrubina total': ['bilirrubina total', 'bilirrubinas totais'],
+    'Bilirrubina direta': ['bilirrubina direta'],
+    'Bilirrubina indireta': ['bilirrubina indireta'],
     'Albumina': ['albumina', 'albumin'],
+    'Proteínas totais': ['proteinas totais', 'proteina total', 'total protein'],
+    'Globulina': ['globulina', 'globulin'],
     'Proteína C reativa': ['proteina c reativa', 'pcr', 'crp'],
     'VHS': ['vhs', 'velocidade de hemossedimentacao'],
-    'TSH': ['tsh'],
+    'TSH': ['tsh ultra sensivel', 'tsh'],
     'T4 livre': ['t4 livre', 'ft4'],
     'T3 livre': ['t3 livre', 'ft3'],
     'Testosterona total': ['testosterona total'],
@@ -64,12 +68,12 @@ class ExamResultParser {
     'pH urinário': ['ph urinario'],
     'Densidade urinária': ['densidade urinaria'],
     'Leucócitos urinários': ['leucocitos urinarios'],
-    'Nitrito urinário': ['nitrito'],
+    'Nitrito urinário': ['nitrito urinario'],
     'CA-125': ['ca-125', 'ca 125'],
     'CA 19-9': ['ca 19-9', 'ca19-9'],
     'CA 15-3': ['ca 15-3', 'ca15-3'],
     'CEA': ['cea', 'antigeno carcinoembrionario'],
-    'Alfafetoproteína': ['alfafetoproteina', 'afp'],
+    'Alfafetoproteína': ['alfafetoproteina', 'alfa-fetoproteina', 'afp'],
     'PTH': ['paratormonio', 'pth'],
     'IGF-1': ['igf-1', 'igf1'],
     'Beta-HCG': ['beta-hcg', 'bhcg', 'hcg quantitativo'],
@@ -80,50 +84,132 @@ class ExamResultParser {
     'IgM': ['imunoglobulina m', 'igm'],
   };
 
+  static final List<_Alias> _sortedAliases = () {
+    final entries = <_Alias>[];
+    for (final entry in aliases.entries) {
+      for (final alias in entry.value) {
+        entries.add(_Alias(entry.key, _normalize(alias)));
+      }
+    }
+    entries.sort((a, b) => b.text.length.compareTo(a.text.length));
+    return entries;
+  }();
+
   static String _normalize(String value) => value.toLowerCase()
       .replaceAll(RegExp(r'[áàâãä]'), 'a')
       .replaceAll(RegExp(r'[éèêë]'), 'e')
       .replaceAll(RegExp(r'[íìîï]'), 'i')
       .replaceAll(RegExp(r'[óòôõö]'), 'o')
       .replaceAll(RegExp(r'[úùûü]'), 'u')
-      .replaceAll('ç', 'c');
+      .replaceAll('ç', 'c')
+      .replaceAll(RegExp(r'[^a-z0-9]+'), ' ')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
 
   static List<ExamAnalyteResult> parse(String text) {
-    final found = <String, ExamAnalyteResult>{};
+    if (text.trim().isEmpty) return const [];
     final lines = text.split(RegExp(r'[\r\n]+'));
+    final found = <String, ExamAnalyteResult>{};
+
     for (var i = 0; i < lines.length; i++) {
-      final normalized = _normalize(lines[i]);
-      for (final entry in _aliases.entries) {
-        if (found.containsKey(entry.key)) continue;
-        if (entry.key == 'Hemoglobina' && normalized.contains('hemoglobina glicada')) continue;
-        RegExpMatch? aliasMatch;
-        for (final candidate in entry.value.map(_normalize)) {
-          final pattern = RegExp(r'(^|[^a-z0-9])(' + RegExp.escape(candidate) + r')(?=$|[^a-z0-9])');
-          aliasMatch = pattern.firstMatch(normalized);
-          if (aliasMatch != null) break;
-        }
-        if (aliasMatch == null) continue;
-        final position = aliasMatch.start + aliasMatch.group(1)!.length + aliasMatch.group(2)!.length;
-        var tail = lines[i].substring(position);
-        if (tail.contains(':')) tail = tail.substring(tail.indexOf(':') + 1);
-        if (tail.trim().isEmpty && i + 1 < lines.length) tail = lines[i + 1];
-        final match = RegExp(r'[-+]?\d+(?:[.,]\d+)?').firstMatch(tail);
-        if (match == null) continue;
-        final unitMatch = RegExp(r'^\s*([%a-zA-Zµμ/]+)').firstMatch(tail.substring(match.end));
-        var resultValue = match.group(0)!.replaceAll(',', '.');
-        if (['Leucócitos', 'Hemácias', 'Plaquetas'].contains(entry.key) &&
-            RegExp(r'^\d{1,3}(?:\.\d{3})+$').hasMatch(resultValue)) {
-          resultValue = resultValue.replaceAll('.', '');
-        }
-        found[entry.key] = ExamAnalyteResult(
-          id: 'analyte_${entry.key.hashCode}_$i',
-          name: entry.key,
-          value: resultValue,
-          unit: unitMatch?.group(1) ?? '',
-          referenceRange: '',
-        );
+      final line = lines[i].trim();
+      if (line.isEmpty) continue;
+      final normalized = _normalize(line);
+      final alias = _findAlias(normalized);
+      if (alias == null) continue;
+      final afterAlias = _tailAfterAlias(line, alias.text);
+      final candidates = <String>[afterAlias];
+      if (_extractCandidate(afterAlias) == null && i + 1 < lines.length) {
+        candidates.add(lines[i + 1]);
+      }
+      _ParsedValue? candidate;
+      for (final tail in candidates) {
+        candidate = _extractCandidate(tail);
+        if (candidate != null) break;
+      }
+      if (candidate == null || found.containsKey(alias.name)) continue;
+      found[alias.name] = ExamAnalyteResult(
+        id: 'analyte_${alias.name.hashCode}_$i',
+        name: alias.name,
+        value: candidate.value,
+        unit: candidate.unit,
+        referenceRange: '',
+      );
+    }
+    return found.values.toList(growable: false);
+  }
+
+  static _Alias? _findAlias(String normalized) {
+    for (final alias in _sortedAliases) {
+      if (!_aliasPattern(alias.text).hasMatch(normalized)) continue;
+      if (alias.name == 'Hemoglobina' &&
+          (normalized.contains('hemoglobina glicada') ||
+              normalized.contains('hemoglobina glicosilada'))) continue;
+      if (alias.name == 'Albumina' &&
+          (normalized.contains('microalbuminuria') ||
+              normalized.contains('relacao albumina creatinina'))) continue;
+      return alias;
+    }
+    return null;
+  }
+
+  static RegExp _aliasPattern(String alias) =>
+      RegExp(r'(^|[^a-z0-9])' + RegExp.escape(alias) + r'(?=$|[^a-z0-9])');
+
+  static String _tailAfterAlias(String original, String normalizedAlias) {
+    final tokens = original.split(RegExp(r'\s+'));
+    final aliasTokens = normalizedAlias.split(' ');
+    for (var start = 0; start <= tokens.length - aliasTokens.length; start++) {
+      final joined = _normalize(tokens.skip(start).take(aliasTokens.length).join(' '));
+      if (joined == normalizedAlias) {
+        final tail = tokens.skip(start + aliasTokens.length).join(' ');
+        return tail.replaceFirst(RegExp(r'^[\s:;=\-–—.]+'), '');
       }
     }
-    return found.values.toList();
+    return '';
   }
+
+  static _ParsedValue? _extractCandidate(String tail) {
+    if (tail.trim().isEmpty) return null;
+    final normalized = _normalize(tail);
+    if (RegExp(r'\b(valor de referencia|valores de referencia|referencia|resultado anterior|resultados anteriores|metodo|material|desejavel|normal|risco)\b').hasMatch(normalized)) {
+      return null;
+    }
+    final match = RegExp(r'(?<![a-zA-Z])([<>]?\s*[-+]?\d{1,3}(?:\.\d{3})*(?:[.,]\d+)?|[<>]?\s*[-+]?\d+(?:[.,]\d+)?)')
+        .firstMatch(tail);
+    if (match == null) return null;
+    var token = match.group(1)!.replaceAll(RegExp(r'\s+'), '');
+    token = token.replaceFirst(RegExp(r'^[<>]'), '');
+    if (token.isEmpty || RegExp(r'^\d{1,2}[/.]\d{1,2}[/.]\d{2,4}$').hasMatch(token)) return null;
+    final value = _toCanonicalNumber(token);
+    if (value == null || double.tryParse(value) == null) return null;
+    final remainder = tail.substring(match.end);
+    final unitMatch = RegExp(r'^\s*([%a-zA-Zµμ]+(?:\s*/\s*[a-zA-Zµμ0-9]+)?)').firstMatch(remainder);
+    final unit = unitMatch?.group(1)?.replaceAll(' ', '') ?? '';
+    return _ParsedValue(value: value, unit: unit);
+  }
+
+  static String _toCanonicalNumber(String token) {
+    final compact = token.replaceAll(' ', '');
+    if (compact.contains(',') && compact.contains('.')) {
+      final decimal = compact.lastIndexOf(',') > compact.lastIndexOf('.') ? ',' : '.';
+      final thousands = decimal == ',' ? '.' : ',';
+      return compact.replaceAll(thousands, '').replaceAll(decimal, '.');
+    }
+    if (compact.contains(',')) return compact.replaceAll('.', '').replaceAll(',', '.');
+    if (RegExp(r'^\d{1,3}(?:\.\d{3})+$').hasMatch(compact)) return compact.replaceAll('.', '');
+    return compact;
+  }
+}
+
+class _Alias {
+  final String name;
+  final String text;
+  const _Alias(this.name, this.text);
+}
+
+class _ParsedValue {
+  final String value;
+  final String unit;
+  const _ParsedValue({required this.value, required this.unit});
 }
