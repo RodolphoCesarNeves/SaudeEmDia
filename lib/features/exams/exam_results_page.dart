@@ -259,10 +259,10 @@ class _ExamBarPainter extends CustomPainter {
   Color _barColor(double value) {
     final sorted=points.map((p)=>p.value).toList()..sort();
     if(sorted.length<2 || sorted.first==sorted.last) return Colors.amber;
-    final low=sorted[(sorted.length-1)~/3];
-    final high=sorted[((sorted.length-1)*2)~/3];
-    if(value<=low) return Colors.blue;
-    if(value>=high) return Colors.deepOrange;
+    final rank=sorted.indexOf(value);
+    final percentile=rank/(sorted.length-1);
+    if(percentile<=0.33) return Colors.blue;
+    if(percentile>=0.67) return Colors.deepOrange;
     return Colors.amber;
   }
   final List<_ChartPoint> points;
