@@ -95,6 +95,35 @@ void main() {
     expect(find.text('Nenhum exame encontrado para os filtros selecionados.'), findsOneWidget);
   });
 
+  testWidgets('user can add a missing analyte manually after PDF review', (tester) async {
+    tester.view.physicalSize = const Size(420, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const MaterialApp(home: ExamResultsPage()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cadastrar exame'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).at(0), 'Conferência manual');
+    await tester.enterText(find.byType(TextFormField).at(1), 'Clínica Médica');
+
+    await tester.tap(find.byTooltip('Adicionar marcador'));
+    await tester.pumpAndSettle();
+    final fields = find.byType(TextField);
+    await tester.enterText(fields.at(2), 'Vitamina B12');
+    await tester.enterText(fields.at(3), '519');
+    await tester.enterText(fields.at(4), 'pg/mL');
+    await tester.tap(find.text('Salvar').last);
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Vitamina B12'), findsOneWidget);
+    expect(find.textContaining('519 pg/mL'), findsOneWidget);
+    await tester.tap(find.text('Salvar registro'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Vitamina B12: 519 pg/mL'), findsOneWidget);
+  });
+
   testWidgets('year navigation and chart controls remain interactive', (tester) async {
     tester.view.physicalSize = const Size(420, 900);
     tester.view.devicePixelRatio = 1;
