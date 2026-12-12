@@ -198,7 +198,7 @@ MICROALBUMINURIA - Relacao Albumina/Creatinina RESULTADO 11 mg/g de creatinina
 COR Amarelo Citrino
 ASPECTO Limpido
 pH 6,0
-DENSIDADE 1,024
+DENSIDADE 1.024
 PROTEINAS Ausente
 GLICOSE Ausente
 CORPOS CETONICOS Ausente
