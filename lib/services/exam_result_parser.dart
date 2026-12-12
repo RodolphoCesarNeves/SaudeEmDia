@@ -26,7 +26,6 @@ class ExamResultParser {
     'Hemácias': ['hemacias', 'eritrocitos'],
     'Plaquetas': ['contagem de plaquetas', 'plaquetas', 'platelets'],
     'Glicemia': ['glicemia', 'glicose', 'glucose'],
-    'Hemoglobina glicada': ['hemoglobina glicada', 'hba1c', 'a1c'],
 
     'Colesterol total': ['colesterol total', 'col total', 'total cholesterol'],
     'Colesterol LDL': ['colesterol ldl', 'ldl-c', 'ldl'],
@@ -225,19 +224,23 @@ class ExamResultParser {
 
   static _ParsedValue? _extractCandidate(String tail) {
     if (tail.trim().isEmpty) return null;
-    final normalized = _normalize(tail);
+    // OCR often repeats a marker abbreviation in parentheses (e.g. HbA1c).
+    // Remove that label before searching for the numeric result to avoid
+    // mistaking the "1" in A1C for the measured value.
+    final cleanedTail = tail.replaceAll(RegExp(r'\\([^)]*\\)'), ' ');
+    final normalized = _normalize(cleanedTail);
     if (RegExp(r'\b(valor de referencia|valores de referencia|referencia|resultado anterior|resultados anteriores|metodo|material|desejavel|normal|risco)\b').hasMatch(normalized)) {
       return null;
     }
     final match = RegExp(r'(?<![a-zA-Z])([<>]?\s*[-+]?\d{1,3}(?:\.\d{3})*(?:[.,]\d+)?|[<>]?\s*[-+]?\d+(?:[.,]\d+)?)')
-        .firstMatch(tail);
+        .firstMatch(cleanedTail);
     if (match == null) return null;
     var token = match.group(1)!.replaceAll(RegExp(r'\s+'), '');
     token = token.replaceFirst(RegExp(r'^[<>]'), '');
     if (token.isEmpty || RegExp(r'^\d{1,2}[/.]\d{1,2}[/.]\d{2,4}$').hasMatch(token)) return null;
     final value = _toCanonicalNumber(token);
     if (value == null || double.tryParse(value) == null) return null;
-    final remainder = tail.substring(match.end);
+    final remainder = cleanedTail.substring(match.end);
     final unitMatch = RegExp(r'^\s*([%a-zA-Zµμ]+(?:\s*/\s*[a-zA-Zµμ0-9]+)?)').firstMatch(remainder);
     final unit = unitMatch?.group(1)?.replaceAll(' ', '') ?? '';
     return _ParsedValue(value: value, unit: unit);
