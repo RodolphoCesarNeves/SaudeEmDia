@@ -256,11 +256,11 @@ class ExamResultParser {
     if (candidateText.trim().isEmpty) return null;
 
     final match = RegExp(
-      r'(?<![a-zA-Z])([<>]?\\s*[-+]?\\d{1,3}(?:\\.\\d{3})*(?:[.,]\\d+)?|[<>]?\\s*[-+]?\\d+(?:[.,]\\d+)?)',
+      r'(?<![a-zA-Z])([<>]?\s*[-+]?\d{1,3}(?:\.\d{3})*(?:[.,]\d+)?|[<>]?\s*[-+]?\d+(?:[.,]\d+)?)',
     ).firstMatch(candidateText);
     if (match == null) {
       final qualitative = RegExp(
-        r'\\b(ausente|presente|negativo|negativa|positivo|positiva|normal|alterado|alterada|raro|raros|escasso|escassos|abundante|amarelo citrino|amarelo|ambar|limpido|turvo)\\b',
+        r'\b(ausente|presente|negativo|negativa|positivo|positiva|normal|alterado|alterada|raro|raros|escasso|escassos|abundante|amarelo citrino|amarelo|ambar|limpido|turvo)\b',
         caseSensitive: false,
       ).firstMatch(candidateText.trim());
       if (qualitative == null) return null;
