@@ -97,12 +97,12 @@ class _ExamResultsPageState extends State<ExamResultsPage> {
         },icon:importing?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.picture_as_pdf),label:Text(importing?'Lendo PDF...':pdfFileName.isEmpty?'Selecionar arquivo PDF':'Trocar PDF')),
         if(pdfFileName.isNotEmpty) Align(alignment:Alignment.centerLeft,child:Text('Anexado: $pdfFileName',style:const TextStyle(fontSize:12,color:Colors.teal))),
         const SizedBox(height:8),
-        Row(children:[Expanded(child:Text('Resultados identificados / cadastrados (${analytes.length})',style:Theme.of(ctx).textTheme.titleSmall)),IconButton(onPressed:()=>addAnalyte(setD),icon:const Icon(Icons.add_circle_outline),tooltip:'Adicionar marcador')]),
+        Row(children:[Expanded(child:Text('Resultados identificados / cadastrados (${analytes.length}) — confira cada item',style:Theme.of(ctx).textTheme.titleSmall)),IconButton(onPressed:()=>addAnalyte(setD),icon:const Icon(Icons.add_circle_outline),tooltip:'Adicionar marcador')]),
         if(analytes.isEmpty) const Align(alignment:Alignment.centerLeft,child:Text('Nenhum marcador identificado. Você pode inserir os resultados manualmente.',style:TextStyle(fontSize:12,color:Colors.blueGrey))),
         ...analytes.map((a)=>ListTile(dense:true,contentPadding:EdgeInsets.zero,title:Text(a.name),subtitle:Text('${a.value} ${a.unit}${a.referenceRange.isEmpty?'':' • Referência: ${a.referenceRange}'}'),trailing:PopupMenuButton<String>(onSelected:(v){if(v=='edit')addAnalyte(setD,a);if(v=='delete')setD(()=>analytes.removeWhere((e)=>e.id==a.id));},itemBuilder:(_)=>const [PopupMenuItem(value:'edit',child:Text('Editar')),PopupMenuItem(value:'delete',child:Text('Remover'))]))),
         if(pdfFileName.isNotEmpty && extractedText.isNotEmpty) Align(alignment:Alignment.centerLeft,child:TextButton.icon(onPressed:()=>_showExtractedText(pdfFileName,extractedText),icon:const Icon(Icons.article_outlined),label:const Text('Ler texto extraído do PDF'))),
         const SizedBox(height:8),
-        const Text('A extração automática reconhece texto embutido no PDF e alguns marcadores laboratoriais. Confira todos os valores com o laudo original. PDFs digitalizados como imagem podem exigir OCR externo ou digitação manual.',style:TextStyle(fontSize:11,color:Colors.blueGrey)),
+        const Text('Revise todos os nomes, valores e unidades antes de salvar. Você pode editar, remover ou adicionar marcadores manualmente. A extração automática pode confundir exames com nomes semelhantes. Confira todos os valores com o laudo original. PDFs digitalizados como imagem podem exigir OCR externo ou digitação manual.',style:TextStyle(fontSize:11,color:Colors.blueGrey)),
       ])))),
       actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancelar')),FilledButton(onPressed:(){if(formKey.currentState!.validate())Navigator.pop(ctx,true);},child:const Text('Salvar registro'))],
     )));
@@ -181,6 +181,9 @@ class _ExamResultsPageState extends State<ExamResultsPage> {
         const SizedBox(height:12),
         Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Text('Evolução dos resultados',style:Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height:6),
+          Wrap(spacing:12,runSpacing:4,children:[_ChartLegend(color:Colors.blue,label:'Menores'),_ChartLegend(color:Colors.amber,label:'Intermediários'),_ChartLegend(color:Colors.deepOrange,label:'Maiores')]),
+          const Text('As cores comparam apenas os valores deste marcador no histórico; não indicam, por si só, normalidade ou risco clínico.',style:TextStyle(fontSize:10,color:Colors.blueGrey)),
           const SizedBox(height:4),
           const Text('Eixo X: data da coleta (dia/mês/ano) • Eixo Y: resultado numérico do marcador selecionado.',style:TextStyle(fontSize:11,color:Colors.blueGrey)),
           const SizedBox(height:8),
@@ -239,6 +242,13 @@ class _ExamResultsPageState extends State<ExamResultsPage> {
   }
 }
 
+class _ChartLegend extends StatelessWidget {
+  final Color color;
+  final String label;
+  const _ChartLegend({required this.color,required this.label});
+  @override Widget build(BuildContext context)=>Row(mainAxisSize:MainAxisSize.min,children:[Container(width:10,height:10,decoration:BoxDecoration(color:color,borderRadius:BorderRadius.circular(2))),const SizedBox(width:4),Text(label,style:const TextStyle(fontSize:11))]);
+}
+
 class _ChartPoint {
   final String label;
   final double value;
@@ -246,6 +256,15 @@ class _ChartPoint {
   const _ChartPoint(this.label,this.value,this.unit);
 }
 class _ExamBarPainter extends CustomPainter {
+  Color _barColor(double value) {
+    final sorted=points.map((p)=>p.value).toList()..sort();
+    if(sorted.length<2 || sorted.first==sorted.last) return Colors.amber;
+    final low=sorted[(sorted.length-1)~/3];
+    final high=sorted[((sorted.length-1)*2)~/3];
+    if(value<=low) return Colors.blue;
+    if(value>=high) return Colors.deepOrange;
+    return Colors.amber;
+  }
   final List<_ChartPoint> points;
   final ColorScheme scheme;
   _ExamBarPainter(this.points,this.scheme);
@@ -272,7 +291,7 @@ class _ExamBarPainter extends CustomPainter {
       final height=(p.value.abs()/scale)*(chart.height-18);
       final x=chart.left+slot*i+(slot-barWidth)/2;
       final rect=Rect.fromLTWH(x,chart.bottom-height,barWidth,height);
-      canvas.drawRRect(RRect.fromRectAndRadius(rect,const Radius.circular(4)),Paint()..color=scheme.primary);
+      canvas.drawRRect(RRect.fromRectAndRadius(rect,const Radius.circular(4)),Paint()..color=_barColor(p.value));
       final valuePainter=TextPainter(text:TextSpan(text:p.value.toStringAsFixed(1),style:textStyle),textDirection:TextDirection.ltr,maxLines:1)..layout(maxWidth:slot+12);
       valuePainter.paint(canvas,Offset(x+(barWidth-valuePainter.width)/2,(chart.bottom-height-16).clamp(0.0,chart.bottom)));
       final label=p.label;
