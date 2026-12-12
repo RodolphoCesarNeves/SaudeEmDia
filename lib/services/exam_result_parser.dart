@@ -282,7 +282,6 @@ class ExamResultParser {
       return compact.replaceAll(thousands, '').replaceAll(decimal, '.');
     }
     if (compact.contains(',')) return compact.replaceAll('.', '').replaceAll(',', '.');
-    // Urine specific gravity is commonly printed as 1.005–1.030.
     if (RegExp(r'^1\.\d{3}$').hasMatch(compact)) return compact;
     if (RegExp(r'^\d{1,3}(?:\.\d{3})+$').hasMatch(compact)) {
       return compact.replaceAll('.', '');
