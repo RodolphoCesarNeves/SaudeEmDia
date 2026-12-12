@@ -188,6 +188,18 @@ TSH Ultra Sensivel 3,00 mUI/L
   });
 
 
+  test('reads a result placed two lines below the analyte label', () {
+    const report = '''
+HEMOGLOBINA GLICADA (A1C)
+RESULTADO:
+4,5 %
+Valores de Referência: Normal abaixo de 5,7%
+''';
+    final values = ExamResultParser.parse(report);
+    expect(values.single.name, 'Hemoglobina glicada');
+    expect(values.single.numericValue, 4.5);
+  });
+
   test('recognizes additional analytes and qualitative urinalysis from scanned pages', () {
     const report = '''
 ACIDO FOLICO 7,96 ng/mL
