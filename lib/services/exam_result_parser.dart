@@ -226,25 +226,25 @@ class ExamResultParser {
     if (tail.trim().isEmpty) return null;
     // Remove OCR repetitions of marker abbreviations such as (A1C), then
     // stop before reference intervals, historical results and method notes.
-    var candidateText = tail.replaceAll(RegExp(r'\\([^)]*\\)'), ' ');
+    var candidateText = tail.replaceAll(RegExp(r'\([^)]*\)'), ' ');
     final stop = RegExp(
-      r'\\b(valor de referencia|valores de referencia|referencia|resultados anteriores|resultado anterior|metodo|material)\\b',
+      r'\b(valor de referencia|valores de referencia|referencia|resultados anteriores|resultado anterior|metodo|material)\b',
       caseSensitive: false,
     ).firstMatch(candidateText);
     if (stop != null) candidateText = candidateText.substring(0, stop.start);
     if (candidateText.trim().isEmpty) return null;
 
     final match = RegExp(
-      r'(?<![a-zA-Z])([<>]?\\s*[-+]?\\d{1,3}(?:\\.\\d{3})*(?:[.,]\\d+)?|[<>]?\\s*[-+]?\\d+(?:[.,]\\d+)?)',
+      r'(?<![a-zA-Z])([<>]?\s*[-+]?\d{1,3}(?:\.\d{3})*(?:[.,]\d+)?|[<>]?\s*[-+]?\d+(?:[.,]\d+)?)',
     ).firstMatch(candidateText);
     if (match == null) return null;
-    var token = match.group(1)!.replaceAll(RegExp(r'\\s+'), '');
+    var token = match.group(1)!.replaceAll(RegExp(r'\s+'), '');
     token = token.replaceFirst(RegExp(r'^[<>]'), '');
-    if (token.isEmpty || RegExp(r'^\\d{1,2}[/.]\\d{1,2}[/.]\\d{2,4}$').hasMatch(token)) return null;
+    if (token.isEmpty || RegExp(r'^\d{1,2}[/.]\d{1,2}[/.]\d{2,4}$').hasMatch(token)) return null;
     final value = _toCanonicalNumber(token);
     if (double.tryParse(value) == null) return null;
     final remainder = candidateText.substring(match.end);
-    final unitMatch = RegExp(r'^\\s*([%a-zA-Zµμ]+(?:\\s*/\\s*[a-zA-Zµμ0-9]+)?)').firstMatch(remainder);
+    final unitMatch = RegExp(r'^\s*([%a-zA-Zµμ]+(?:\s*/\s*[a-zA-Zµμ0-9]+)?)').firstMatch(remainder);
     final unit = unitMatch?.group(1)?.replaceAll(' ', '') ?? '';
     return _ParsedValue(value: value, unit: unit);
   }
