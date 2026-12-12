@@ -194,6 +194,7 @@ ACIDO FOLICO 7,96 ng/mL
 VITAMINA B12 519 ng/L
 APOLIPOPROTEINA B 108 mg/dL
 LIPOPROTEINA - Lp(a) 40,6 mg/dL
+SUMARIO DE URINA
 MICROALBUMINURIA - Relacao Albumina/Creatinina RESULTADO 11 mg/g de creatinina
 COR Amarelo Citrino
 ASPECTO Limpido
@@ -221,7 +222,11 @@ BACTERIAS Ausentes
     expect(numeric('pH urinário'), 6);
     expect(numeric('Densidade urinária'), 1.024);
     expect(qualitative('Proteína urinária'), 'ausente');
+    expect(qualitative('Glicose urinária'), 'ausente');
+    expect(qualitative('Hemoglobina urinária'), 'ausente');
+    expect(qualitative('Bilirrubina urinária'), 'ausente');
     expect(qualitative('Nitrito urinário'), 'negativo');
+    expect(qualitative('Bactérias urinárias'), 'ausentes');
   });
 
   test('serializes exam record, PDF metadata and analytes', () {
