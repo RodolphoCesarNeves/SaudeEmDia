@@ -272,11 +272,14 @@ class _ExamBarPainter extends CustomPainter {
       final valuePainter=TextPainter(text:TextSpan(text:p.value.toStringAsFixed(1),style:textStyle),textDirection:TextDirection.ltr,maxLines:1)..layout(maxWidth:slot+12);
       valuePainter.paint(canvas,Offset(x+(barWidth-valuePainter.width)/2,(chart.bottom-height-16).clamp(0.0,chart.bottom)));
       final label=p.label;
-      final labelStyle=TextStyle(color:scheme.onSurface,fontSize:9,fontWeight:FontWeight.w600,backgroundColor:scheme.surface);\n      final labelPainter=TextPainter(text:TextSpan(text:label,style:labelStyle),textDirection:TextDirection.ltr,maxLines:1)..layout(maxWidth:slot+4);
+      final labelStyle=TextStyle(color:scheme.onSurface,fontSize:9,fontWeight:FontWeight.w600,backgroundColor:scheme.surface);
+      final labelPainter=TextPainter(text:TextSpan(text:label,style:labelStyle),textDirection:TextDirection.ltr,maxLines:1)..layout(maxWidth:slot+4);
       canvas.save();
       canvas.translate(chart.left+slot*i+(slot-labelPainter.width)/2,chart.bottom+7);
       canvas.rotate(-0.55);
-      final labelRect=Rect.fromLTWH(-2,-1,labelPainter.width+4,labelPainter.height+2);\n      canvas.drawRRect(RRect.fromRectAndRadius(labelRect,const Radius.circular(3)),Paint()..color=scheme.surface.withOpacity(0.94));\n      labelPainter.paint(canvas,Offset.zero);
+      final labelRect=Rect.fromLTWH(-2,-1,labelPainter.width+4,labelPainter.height+2);
+      canvas.drawRRect(RRect.fromRectAndRadius(labelRect,const Radius.circular(3)),Paint()..color=scheme.surface.withOpacity(0.94));
+      labelPainter.paint(canvas,Offset.zero);
       canvas.restore();
     }
   }
