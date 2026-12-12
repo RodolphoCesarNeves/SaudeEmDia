@@ -86,7 +86,11 @@ class _ExamResultsPageState extends State<ExamResultsPage> {
             final imported=await pdfService.pickAndImport();
             if(imported!=null){
               setD((){pdfPath=imported.path;pdfFileName=imported.fileName;extractedText=imported.extractedText;analytes=ExamResultParser.parse(extractedText);});
-              if(extractedText.trim().isEmpty && mounted){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('PDF anexado. Não foi possível extrair texto; pode ser um documento digitalizado. Adicione os resultados manualmente.')));}
+              if(extractedText.trim().isEmpty && mounted){
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('PDF anexado. Não foi possível extrair texto; confira se o documento está digitalizado e cadastre os resultados manualmente.')));
+              } else if(imported.usedOcr && mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Texto reconhecido por OCR. Confira os marcadores e valores com o laudo original antes de salvar.')));
+              }
             }
           } catch(e) {if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Falha ao importar PDF: $e')));}
           finally {setD(()=>importing=false);}
