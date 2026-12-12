@@ -224,24 +224,27 @@ class ExamResultParser {
 
   static _ParsedValue? _extractCandidate(String tail) {
     if (tail.trim().isEmpty) return null;
-    // OCR often repeats a marker abbreviation in parentheses (e.g. HbA1c).
-    // Remove that label before searching for the numeric result to avoid
-    // mistaking the "1" in A1C for the measured value.
-    final cleanedTail = tail.replaceAll(RegExp(r'\([^)]*\)'), ' ');
-    final normalized = _normalize(cleanedTail);
-    if (RegExp(r'\b(valor de referencia|valores de referencia|referencia|resultado anterior|resultados anteriores|metodo|material|desejavel|normal|risco)\b').hasMatch(normalized)) {
-      return null;
-    }
-    final match = RegExp(r'(?<![a-zA-Z])([<>]?\s*[-+]?\d{1,3}(?:\.\d{3})*(?:[.,]\d+)?|[<>]?\s*[-+]?\d+(?:[.,]\d+)?)')
-        .firstMatch(cleanedTail);
+    // Remove OCR repetitions of marker abbreviations such as (A1C), then
+    // stop before reference intervals, historical results and method notes.
+    var candidateText = tail.replaceAll(RegExp(r'\\([^)]*\\)'), ' ');
+    final stop = RegExp(
+      r'\\b(valor de referencia|valores de referencia|referencia|resultados anteriores|resultado anterior|metodo|material)\\b',
+      caseSensitive: false,
+    ).firstMatch(candidateText);
+    if (stop != null) candidateText = candidateText.substring(0, stop.start);
+    if (candidateText.trim().isEmpty) return null;
+
+    final match = RegExp(
+      r'(?<![a-zA-Z])([<>]?\\s*[-+]?\\d{1,3}(?:\\.\\d{3})*(?:[.,]\\d+)?|[<>]?\\s*[-+]?\\d+(?:[.,]\\d+)?)',
+    ).firstMatch(candidateText);
     if (match == null) return null;
-    var token = match.group(1)!.replaceAll(RegExp(r'\s+'), '');
+    var token = match.group(1)!.replaceAll(RegExp(r'\\s+'), '');
     token = token.replaceFirst(RegExp(r'^[<>]'), '');
-    if (token.isEmpty || RegExp(r'^\d{1,2}[/.]\d{1,2}[/.]\d{2,4}$').hasMatch(token)) return null;
+    if (token.isEmpty || RegExp(r'^\\d{1,2}[/.]\\d{1,2}[/.]\\d{2,4}$').hasMatch(token)) return null;
     final value = _toCanonicalNumber(token);
-    if (value == null || double.tryParse(value) == null) return null;
-    final remainder = cleanedTail.substring(match.end);
-    final unitMatch = RegExp(r'^\s*([%a-zA-Zµμ]+(?:\s*/\s*[a-zA-Zµμ0-9]+)?)').firstMatch(remainder);
+    if (double.tryParse(value) == null) return null;
+    final remainder = candidateText.substring(match.end);
+    final unitMatch = RegExp(r'^\\s*([%a-zA-Zµμ]+(?:\\s*/\\s*[a-zA-Zµμ0-9]+)?)').firstMatch(remainder);
     final unit = unitMatch?.group(1)?.replaceAll(' ', '') ?? '';
     return _ParsedValue(value: value, unit: unit);
   }
