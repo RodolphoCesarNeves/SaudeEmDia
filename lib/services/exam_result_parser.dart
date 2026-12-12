@@ -123,7 +123,7 @@ class ExamResultParser {
     'pH urinário': ['ph urinario'],
     'Densidade urinária': ['densidade urinaria'],
     'Leucócitos urinários': ['leucocitos urinarios'],
-    'Nitrito urinário': ['nitrito urinario'],
+    'Nitrito urinário': ['nitrito urinario', 'nitrito'],
     'CA-125': ['ca-125', 'ca 125'],
     'CA 19-9': ['ca 19-9', 'ca19-9'],
     'CA 15-3': ['ca 15-3', 'ca15-3'],
@@ -260,7 +260,7 @@ class ExamResultParser {
     ).firstMatch(candidateText);
     if (match == null) {
       final qualitative = RegExp(
-        r'\b(ausente|presente|negativo|negativa|positivo|positiva|normal|alterado|alterada|raro|raros|escasso|escassos|abundante|amarelo citrino|amarelo|ambar|limpido|turvo)\b',
+        r'\b(ausentes|presentes|ausente|presente|negativo|negativa|positivo|positiva|normal|alterado|alterada|raro|raros|escasso|escassos|abundante|amarelo citrino|amarelo|ambar|limpido|turvo)\b',
         caseSensitive: false,
       ).firstMatch(candidateText.trim());
       if (qualitative == null) return null;
@@ -285,7 +285,40 @@ class ExamResultParser {
       return compact.replaceAll(thousands, '').replaceAll(decimal, '.');
     }
     if (compact.contains(',')) return compact.replaceAll('.', '').replaceAll(',', '.');
-    if (RegExp(r'^\d{1,3}(?:\.\d{3})+$').hasMatch(compact)) return compact.replaceAll('.', '');
+    // Urine specific gravity is commonly printed as 1.005–1.030; preserve
+    // the decimal point instead of treating 1.024 as a thousands separator.
+    if (RegExp(r'^1\.\d{3}
+    return compact;
+  }
+}
+
+class _Alias {
+  final String name;
+  final String text;
+  const _Alias(this.name, this.text);
+}
+
+class _ParsedValue {
+  final String value;
+  final String unit;
+  const _ParsedValue({required this.value, required this.unit});
+}).hasMatch(compact)) return compact;
+    if (RegExp(r'^\d{1,3}(?:\.\d{3})+
+    return compact;
+  }
+}
+
+class _Alias {
+  final String name;
+  final String text;
+  const _Alias(this.name, this.text);
+}
+
+class _ParsedValue {
+  final String value;
+  final String unit;
+  const _ParsedValue({required this.value, required this.unit});
+}).hasMatch(compact)) return compact.replaceAll('.', '');
     return compact;
   }
 }
