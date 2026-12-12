@@ -136,6 +136,28 @@ class ExamResultParser {
     'IgM': ['imunoglobulina m', 'igm'],
   };
 
+  static const Map<String, List<String>> _urineAliases = {
+    'Cor da urina': ['cor'],
+    'Aspecto urinário': ['aspecto'],
+    'Proteína urinária': ['proteinas', 'proteina', 'proteinas urinarias'],
+    'Glicose urinária': ['glicose', 'glicose urinaria'],
+    'Corpos cetônicos': ['corpos cetonicos'],
+    'Hemoglobina urinária': ['hemoglobina'],
+    'Bilirrubina urinária': ['bilirrubina'],
+    'Urobilinogênio': ['urobilinogenio'],
+    'Nitrito urinário': ['nitrito'],
+    'Bactérias urinárias': ['bacterias'],
+    'Leucócitos urinários': ['leucocitos'],
+    'Hemácias urinárias': ['hemacias'],
+    'Células epiteliais': ['celulas epiteliais'],
+    'Leveduras urinárias': ['leveduras'],
+    'Cilindros urinários': ['cilindros'],
+    'Cristais urinários': ['cristais'],
+    'Filamentos de muco': ['filamentos de muco'],
+    'pH urinário': ['ph'],
+    'Densidade urinária': ['densidade'],
+  };
+
   static final List<_Alias> _sortedAliases = () {
     final entries = <_Alias>[];
     for (final entry in aliases.entries) {
@@ -162,12 +184,16 @@ class ExamResultParser {
     if (text.trim().isEmpty) return const [];
     final lines = text.split(RegExp(r'[\r\n]+'));
     final found = <String, ExamAnalyteResult>{};
+    var urinalysis = false;
 
     for (var i = 0; i < lines.length; i++) {
       final line = lines[i].trim();
       if (line.isEmpty) continue;
       final normalized = _normalize(line);
-      final alias = _findAlias(normalized);
+      if (normalized.contains('sumario de urina') || normalized.contains('sedimentoscopia')) {
+        urinalysis = true;
+      }
+      final alias = _findAlias(normalized, urinalysis: urinalysis);
       if (alias == null) continue;
       final afterAlias = _tailAfterAlias(line, alias.text);
       final candidates = <String>[afterAlias];
@@ -191,7 +217,16 @@ class ExamResultParser {
     return found.values.toList(growable: false);
   }
 
-  static _Alias? _findAlias(String normalized) {
+  static _Alias? _findAlias(String normalized, {bool urinalysis = false}) {
+    if (urinalysis) {
+      for (final entry in _urineAliases.entries) {
+        for (final candidate in entry.value) {
+          if (_aliasPattern(_normalize(candidate)).hasMatch(normalized)) {
+            return _Alias(entry.key, _normalize(candidate));
+          }
+        }
+      }
+    }
     for (final alias in _sortedAliases) {
       if (!_aliasPattern(alias.text).hasMatch(normalized)) continue;
       if (alias.name == 'Hemoglobina' &&
