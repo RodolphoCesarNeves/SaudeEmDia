@@ -197,8 +197,20 @@ class ExamResultParser {
       if (alias == null) continue;
       final afterAlias = _tailAfterAlias(line, alias.text);
       final candidates = <String>[afterAlias];
-      if (_extractCandidate(afterAlias) == null && i + 1 < lines.length) {
-        candidates.add(lines[i + 1]);
+      if (_extractCandidate(afterAlias) == null) {
+        // Laboratory PDFs frequently place the marker, the word RESULTADO,
+        // and the numeric value on separate OCR lines. Look ahead a few lines,
+        // but stop before another analyte or reference/history section.
+        final lastLookAhead = (i + 4 < lines.length) ? i + 4 : lines.length;
+        for (var look = i + 1; look < lastLookAhead; look++) {
+          final nextLine = lines[look].trim();
+          if (nextLine.isEmpty) continue;
+          final nextNormalized = _normalize(nextLine);
+          if (RegExp(r'\\b(valor de referencia|valores de referencia|resultados anteriores|resultado anterior)\\b').hasMatch(nextNormalized)) break;
+          if (_findAlias(nextNormalized, urinalysis: urinalysis) != null) break;
+          candidates.add(nextLine);
+          if (_extractCandidate(nextLine) != null) break;
+        }
       }
       _ParsedValue? candidate;
       for (final tail in candidates) {
