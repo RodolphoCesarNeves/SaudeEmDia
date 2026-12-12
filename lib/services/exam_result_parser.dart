@@ -157,14 +157,33 @@ class ExamResultParser {
       RegExp(r'(^|[^a-z0-9])' + RegExp.escape(alias) + r'(?=$|[^a-z0-9])');
 
   static String _tailAfterAlias(String original, String normalizedAlias) {
-    final tokens = original.split(RegExp(r'\s+'));
-    final aliasTokens = normalizedAlias.split(' ');
-    for (var start = 0; start <= tokens.length - aliasTokens.length; start++) {
-      final joined = _normalize(tokens.skip(start).take(aliasTokens.length).join(' '));
-      if (joined == normalizedAlias) {
-        final tail = tokens.skip(start + aliasTokens.length).join(' ');
-        return tail.replaceFirst(RegExp(r'^[\s:;=\-–—.]+'), '');
+    // Keep original token positions while ignoring punctuation-only separators
+    // (e.g. "COLESTEROL - LDL" and "VITAMINA D - 25 HIDROXI").
+    final rawTokens = original.split(RegExp(r'\s+'));
+    final words = <String>[];
+    final originalIndexes = <int>[];
+    for (var i = 0; i < rawTokens.length; i++) {
+      final normalized = _normalize(rawTokens[i]);
+      if (normalized.isEmpty) continue;
+      for (final word in normalized.split(' ')) {
+        if (word.isEmpty) continue;
+        words.add(word);
+        originalIndexes.add(i);
       }
+    }
+    final aliasWords = normalizedAlias.split(' ');
+    for (var start = 0; start <= words.length - aliasWords.length; start++) {
+      var matches = true;
+      for (var j = 0; j < aliasWords.length; j++) {
+        if (words[start + j] != aliasWords[j]) {
+          matches = false;
+          break;
+        }
+      }
+      if (!matches) continue;
+      final lastOriginalIndex = originalIndexes[start + aliasWords.length - 1];
+      return rawTokens.skip(lastOriginalIndex + 1).join(' ')
+          .replaceFirst(RegExp(r'^[\s:;=\-–—.]+'), '');
     }
     return '';
   }
