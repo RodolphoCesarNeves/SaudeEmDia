@@ -56,8 +56,6 @@ class ExamResultParser {
     'Cilindros urinários': ['cilindros urinarios'],
     'Cristais urinários': ['cristais urinarios'],
     'Filamentos de muco': ['filamentos de muco'],
-    'pH urinário': ['ph urinario', 'ph'],
-    'Densidade urinária': ['densidade urinaria', 'densidade'],
     'Creatinina': ['creatinina', 'creatinine'],
     'Cistatina C': ['cistatina c', 'cystatin c'],
     'Fósforo': ['fosforo', 'fosfato'],
@@ -118,10 +116,9 @@ class ExamResultParser {
     'CPK': ['creatinoquinase', 'cpk', 'ck total'],
     'LDH': ['ldh', 'lactato desidrogenase'],
     'Microalbuminúria': ['microalbuminuria', 'albumina urinaria'],
-    'Relação albumina/creatinina': ['relacao albumina creatinina', 'acr'],
     'Proteinúria': ['proteinuria'],
-    'pH urinário': ['ph urinario'],
-    'Densidade urinária': ['densidade urinaria'],
+    'pH urinário': ['ph urinario', 'ph'],
+    'Densidade urinária': ['densidade urinaria', 'densidade'],
     'Leucócitos urinários': ['leucocitos urinarios'],
     'Nitrito urinário': ['nitrito urinario', 'nitrito'],
     'CA-125': ['ca-125', 'ca 125'],
@@ -285,40 +282,11 @@ class ExamResultParser {
       return compact.replaceAll(thousands, '').replaceAll(decimal, '.');
     }
     if (compact.contains(',')) return compact.replaceAll('.', '').replaceAll(',', '.');
-    // Urine specific gravity is commonly printed as 1.005–1.030; preserve
-    // the decimal point instead of treating 1.024 as a thousands separator.
-    if (RegExp(r'^1\.\d{3}
-    return compact;
-  }
-}
-
-class _Alias {
-  final String name;
-  final String text;
-  const _Alias(this.name, this.text);
-}
-
-class _ParsedValue {
-  final String value;
-  final String unit;
-  const _ParsedValue({required this.value, required this.unit});
-}).hasMatch(compact)) return compact;
-    if (RegExp(r'^\d{1,3}(?:\.\d{3})+
-    return compact;
-  }
-}
-
-class _Alias {
-  final String name;
-  final String text;
-  const _Alias(this.name, this.text);
-}
-
-class _ParsedValue {
-  final String value;
-  final String unit;
-  const _ParsedValue({required this.value, required this.unit});
-}).hasMatch(compact)) return compact.replaceAll('.', '');
+    // Urine specific gravity is commonly printed as 1.005–1.030.
+    if (RegExp(r'^1\.\d{3}$').hasMatch(compact)) return compact;
+    if (RegExp(r'^\d{1,3}(?:\.\d{3})+$').hasMatch(compact)) {
+      return compact.replaceAll('.', '');
+    }
     return compact;
   }
 }
