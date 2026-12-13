@@ -62,16 +62,32 @@ class _ExamResultsPageState extends State<ExamResultsPage> {
         ])),
         actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancelar')),FilledButton(onPressed:()=>Navigator.pop(ctx,name.text.trim().isNotEmpty&&value.text.trim().isNotEmpty),child:const Text('Salvar'))],
       ));
-      if(valid==true){
-        final item=ExamAnalyteResult(id:existing?.id??'manual_${DateTime.now().microsecondsSinceEpoch}',name:name.text.trim(),value:value.text.trim(),unit:unit.text.trim(),referenceRange:reference.text.trim());
-        setD((){if(existing==null){analytes.add(item);}else{final i=analytes.indexWhere((e)=>e.id==existing.id);if(i>=0)analytes[i]=item;}});
+      final item = valid == true
+          ? ExamAnalyteResult(
+              id: existing?.id ?? 'manual_${DateTime.now().microsecondsSinceEpoch}',
+              name: name.text.trim(),
+              value: value.text.trim(),
+              unit: unit.text.trim(),
+              referenceRange: reference.text.trim(),
+            )
+          : null;
+      // Let the nested route detach before updating the parent dialog state.
+      await WidgetsBinding.instance.endOfFrame;
+      await WidgetsBinding.instance.endOfFrame;
+      if (item != null) {
+        setD(() {
+          if (existing == null) {
+            analytes.add(item);
+          } else {
+            final i = analytes.indexWhere((e) => e.id == existing.id);
+            if (i >= 0) analytes[i] = item;
+          }
+        });
       }
-      // Wait for the nested dialog route to finish detaching its TextFields before
-      // disposing the controllers they listen to. Frame synchronization is stable
-      // under both real devices and Flutter's fake-async widget tests.
-      await WidgetsBinding.instance.endOfFrame;
-      await WidgetsBinding.instance.endOfFrame;
-      name.dispose();value.dispose();unit.dispose();reference.dispose();
+      name.dispose();
+      value.dispose();
+      unit.dispose();
+      reference.dispose();
     }
 
     final saved=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setD)=>AlertDialog(
@@ -110,17 +126,41 @@ class _ExamResultsPageState extends State<ExamResultsPage> {
       ])))),
       actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancelar')),FilledButton(onPressed:(){if(formKey.currentState!.validate())Navigator.pop(ctx,true);},child:const Text('Salvar registro'))],
     )));
-    if(saved==true){
-      final item=ExamResultRecord(id:old?.id??'exam_${DateTime.now().microsecondsSinceEpoch}',examType:exam,performedAt:performedAt,specialty:specialty.text.trim(),complaint:complaint.text.trim(),pdfPath:pdfPath,pdfFileName:pdfFileName,extractedText:extractedText,results:analytes);
-      if(old==null){records.add(item);}else{final i=records.indexWhere((r)=>r.id==old.id);if(i>=0)records[i]=item;if(old.pdfPath.isNotEmpty&&old.pdfPath!=pdfPath)await pdfService.delete(old.pdfPath);}
-      await _save();
-    } else if(pdfPath.isNotEmpty && pdfPath!=old?.pdfPath) {await pdfService.delete(pdfPath);}
-    // showDialog completes as the route is popped; wait until its TextFormFields
-    // have been detached from the tree before disposing their controllers.
+    final item = saved == true
+        ? ExamResultRecord(
+            id: old?.id ?? 'exam_${DateTime.now().microsecondsSinceEpoch}',
+            examType: exam,
+            performedAt: performedAt,
+            specialty: specialty.text.trim(),
+            complaint: complaint.text.trim(),
+            pdfPath: pdfPath,
+            pdfFileName: pdfFileName,
+            extractedText: extractedText,
+            results: analytes,
+          )
+        : null;
+
+    // Do not rebuild the page or persist changes while the dialog route is
+    // still reversing: its form fields must first detach from their controllers.
     await WidgetsBinding.instance.endOfFrame;
     await WidgetsBinding.instance.endOfFrame;
     complaint.dispose();
     specialty.dispose();
+
+    if (item != null) {
+      if (old == null) {
+        records.add(item);
+      } else {
+        final i = records.indexWhere((r) => r.id == old.id);
+        if (i >= 0) records[i] = item;
+        if (old.pdfPath.isNotEmpty && old.pdfPath != pdfPath) {
+          await pdfService.delete(old.pdfPath);
+        }
+      }
+      await _save();
+    } else if (pdfPath.isNotEmpty && pdfPath != old?.pdfPath) {
+      await pdfService.delete(pdfPath);
+    }
   }
 
   Future<void> _showExtractedText(String fileName,String text) async {
