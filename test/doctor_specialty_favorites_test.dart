@@ -99,4 +99,41 @@ void main() {
     final saved = await DoctorSpecialtyFavoritesStore().load();
     expect(saved, hasLength(1));
   });
+
+  testWidgets('agenda star toggles favorite off and on', (tester) async {
+    tester.view.physicalSize = const Size(420, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const MaterialApp(home: AgendaPage()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Adicionar'));
+    await tester.pumpAndSettle();
+    final fields = find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(fields.at(0), 'Consulta dermatológica');
+    await tester.enterText(fields.at(1), 'Dr. Paulo Lima');
+    await tester.enterText(fields.at(2), 'Dermatologia');
+    await tester.enterText(fields.at(3), 'Clínica Sul');
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Favoritar médico e especialidade'));
+    await tester.pumpAndSettle();
+    expect(await DoctorSpecialtyFavoritesStore().load(), hasLength(1));
+
+    await tester.tap(find.byTooltip('Remover dos favoritos'));
+    await tester.pumpAndSettle();
+    expect(await DoctorSpecialtyFavoritesStore().load(), isEmpty);
+    expect(find.byTooltip('Favoritar médico e especialidade'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Favoritar médico e especialidade'));
+    await tester.pumpAndSettle();
+    expect(await DoctorSpecialtyFavoritesStore().load(), hasLength(1));
+  });
+
+
 }
