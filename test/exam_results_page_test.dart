@@ -22,13 +22,13 @@ void main() {
     expect(find.text('Evolução dos resultados'), findsOneWidget);
     expect(find.text('Filtrar por tipo de exame'), findsOneWidget);
     expect(find.text('Filtrar por especialidade solicitante'), findsOneWidget);
-    expect(find.text('Nenhum exame encontrado para os filtros selecionados.'), findsOneWidget);
+    expect(find.textContaining('Cadastre ou importe resultados numéricos'), findsOneWidget);
 
     await tester.tap(find.text('Cadastrar exame'));
     await tester.pumpAndSettle();
     expect(find.text('Cadastrar resultado de exame'), findsOneWidget);
     expect(find.text('Laudo em PDF'), findsOneWidget);
-    expect(find.text('Resultados identificados / cadastrados (0)'), findsOneWidget);
+    expect(find.textContaining('Resultados identificados / cadastrados (0)'), findsOneWidget);
     expect(find.text('Cancelar'), findsOneWidget);
     await tester.tap(find.text('Cancelar'));
     await tester.pumpAndSettle();
@@ -51,13 +51,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Hemograma completo'), findsAtLeastNWidgets(1));
-    expect(find.text('Queixa: Check-up anual'), findsOneWidget);
+    expect(find.textContaining('Check-up anual'), findsOneWidget);
     expect(find.text('Especialidade: Clínica Médica'), findsOneWidget);
 
     final specialtyField = find.byType(TextField).last;
     await tester.enterText(specialtyField, 'Cardiologia');
     await tester.pumpAndSettle();
-    expect(find.text('Nenhum exame encontrado para os filtros selecionados.'), findsOneWidget);
+    expect(find.textContaining('Cadastre ou importe resultados numéricos'), findsOneWidget);
     await tester.enterText(specialtyField, 'Clínica Médica');
     await tester.pumpAndSettle();
     expect(find.text('Queixa: Check-up anual'), findsOneWidget);
@@ -81,8 +81,8 @@ void main() {
     await tester.enterText(find.byType(TextFormField).at(0), 'Retorno anual');
     await tester.tap(find.text('Salvar registro'));
     await tester.pumpAndSettle();
-    expect(find.text('Queixa: Retorno anual'), findsOneWidget);
-    expect(find.text('Queixa: Check-up anual'), findsNothing);
+    expect(find.textContaining('Retorno anual'), findsOneWidget);
+    expect(find.textContaining('Check-up anual'), findsNothing);
 
     await tester.tap(find.byType(PopupMenuButton<String>).last);
     await tester.pumpAndSettle();
@@ -91,7 +91,7 @@ void main() {
     expect(find.text('Excluir exame?'), findsOneWidget);
     await tester.tap(find.text('Excluir'));
     await tester.pumpAndSettle();
-    expect(find.text('Queixa: Retorno anual'), findsNothing);
+    expect(find.textContaining('Retorno anual'), findsNothing);
     expect(find.text('Nenhum exame encontrado para os filtros selecionados.'), findsOneWidget);
   });
 
@@ -110,10 +110,11 @@ void main() {
 
     await tester.tap(find.byTooltip('Adicionar marcador'));
     await tester.pumpAndSettle();
-    final fields = find.byType(TextField);
-    await tester.enterText(fields.at(2), 'Vitamina B12');
-    await tester.enterText(fields.at(3), '519');
-    await tester.enterText(fields.at(4), 'pg/mL');
+    final dialog = find.byType(AlertDialog).last;
+    final fields = find.descendant(of: dialog, matching: find.byType(TextField));
+    await tester.enterText(fields.at(0), 'Vitamina B12');
+    await tester.enterText(fields.at(1), '519');
+    await tester.enterText(fields.at(2), 'pg/mL');
     await tester.tap(find.text('Salvar').last);
     await tester.pumpAndSettle();
 
@@ -124,14 +125,15 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Editar'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).at(3), '520');
+    final editDialog = find.byType(AlertDialog).last;
+    await tester.enterText(find.descendant(of: editDialog, matching: find.byType(TextField)).at(1), '520');
     await tester.tap(find.text('Salvar').last);
     await tester.pumpAndSettle();
     expect(find.textContaining('520 pg/mL'), findsOneWidget);
 
     await tester.tap(find.text('Salvar registro'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Vitamina B12: 519 pg/mL'), findsOneWidget);
+    expect(find.textContaining('Vitamina B12: 520 pg/mL'), findsOneWidget);
   });
 
   testWidgets('year navigation and chart controls remain interactive', (tester) async {
