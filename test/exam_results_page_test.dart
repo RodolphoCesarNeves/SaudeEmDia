@@ -45,8 +45,14 @@ void main() {
 
     await tester.tap(find.text('Cadastrar exame'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextFormField).at(0), 'Check-up anual');
-    await tester.enterText(find.byType(TextFormField).at(1), 'Clínica Médica');
+    final complaintField = find.byWidgetPredicate((widget) =>
+        widget is TextFormField &&
+        widget.decoration.labelText == 'Queixa / motivo do exame');
+    final specialtyFormField = find.byWidgetPredicate((widget) =>
+        widget is TextFormField &&
+        widget.decoration.labelText == 'Especialidade que solicitou o exame');
+    await tester.enterText(complaintField, 'Check-up anual');
+    await tester.enterText(specialtyFormField, 'Clínica Médica');
     await tester.tap(find.text('Salvar registro'));
     await tester.pumpAndSettle();
 
@@ -78,7 +84,12 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Editar dados'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextFormField).at(0), 'Retorno anual');
+    await tester.enterText(
+      find.byWidgetPredicate((widget) =>
+          widget is TextFormField &&
+          widget.decoration.labelText == 'Queixa / motivo do exame'),
+      'Retorno anual',
+    );
     await tester.tap(find.text('Salvar registro'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Retorno anual'), findsOneWidget);
@@ -105,8 +116,18 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cadastrar exame'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextFormField).at(0), 'Conferência manual');
-    await tester.enterText(find.byType(TextFormField).at(1), 'Clínica Médica');
+    await tester.enterText(
+      find.byWidgetPredicate((widget) =>
+          widget is TextFormField &&
+          widget.decoration.labelText == 'Queixa / motivo do exame'),
+      'Conferência manual',
+    );
+    await tester.enterText(
+      find.byWidgetPredicate((widget) =>
+          widget is TextFormField &&
+          widget.decoration.labelText == 'Especialidade que solicitou o exame'),
+      'Clínica Médica',
+    );
 
     await tester.tap(find.byTooltip('Adicionar marcador'));
     await tester.pumpAndSettle();
@@ -133,7 +154,8 @@ void main() {
 
     await tester.tap(find.text('Salvar registro'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Vitamina B12: 520 pg/mL'), findsOneWidget);
+    expect(find.textContaining('Vitamina B12'), findsOneWidget);
+    expect(find.textContaining('520 pg/mL'), findsOneWidget);
   });
 
   testWidgets('year navigation and chart controls remain interactive', (tester) async {
