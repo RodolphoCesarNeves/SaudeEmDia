@@ -56,13 +56,13 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byType(DropdownButtonFormField<String>).first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Medicina Interna').last);
+    await tester.tap(find.text('Clínica Médica').last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Salvar'));
     await tester.pumpAndSettle();
-    expect(find.text('Especialidade: Medicina Interna'), findsOneWidget);
+    expect(find.text('Especialidade: Clínica Médica'), findsOneWidget);
     final savedAgain = jsonDecode(prefs.getString('appointments_v1')!) as List;
-    expect(savedAgain.single['specialty'], 'Medicina Interna');
+    expect(savedAgain.single['specialty'], 'Clínica Médica');
     expect(savedAgain.single['whatsapp'], '11999990000');
     expect(savedAgain.single['phone'], '1133334444');
 
