@@ -49,8 +49,6 @@ void main() {
     expect(favorites.single.specialty, 'Cardiologia');
     expect(favorites.single.whatsapp, '11999990000');
     expect(favorites.single.phone, '1133334444');
-    await tester.tap(find.text('Meus favoritos'));
-    await tester.pumpAndSettle();
 
     await tester.tap(find.byType(PopupMenuButton<String>).last);
     await tester.pumpAndSettle();
