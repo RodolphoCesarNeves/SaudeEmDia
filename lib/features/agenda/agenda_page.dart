@@ -148,7 +148,7 @@ class _AgendaPageState extends State<AgendaPage> {
       _key,
       jsonEncode(entries.map((e) => e.toJson()).toList()),
     );
-    await _syncNotifications();
+    if (notificationsEnabled) await _syncNotifications();
     if (mounted) setState(() {});
   }
 
