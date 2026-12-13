@@ -45,12 +45,8 @@ void main() {
 
     await tester.tap(find.text('Cadastrar exame'));
     await tester.pumpAndSettle();
-    final complaintField = find.byWidgetPredicate((widget) =>
-        widget is TextFormField &&
-        widget.decoration.labelText == 'Queixa / motivo do exame');
-    final specialtyFormField = find.byWidgetPredicate((widget) =>
-        widget is TextFormField &&
-        widget.decoration.labelText == 'Especialidade que solicitou o exame');
+    final complaintField = find.byType(TextFormField).at(0);
+    final specialtyFormField = find.byType(TextFormField).at(1);
     await tester.enterText(complaintField, 'Check-up anual');
     await tester.enterText(specialtyFormField, 'Clínica Médica');
     await tester.tap(find.text('Salvar registro'));
@@ -85,9 +81,7 @@ void main() {
     await tester.tap(find.text('Editar dados'));
     await tester.pumpAndSettle();
     await tester.enterText(
-      find.byWidgetPredicate((widget) =>
-          widget is TextFormField &&
-          widget.decoration.labelText == 'Queixa / motivo do exame'),
+      find.byType(TextFormField).at(0),
       'Retorno anual',
     );
     await tester.tap(find.text('Salvar registro'));
@@ -117,15 +111,11 @@ void main() {
     await tester.tap(find.text('Cadastrar exame'));
     await tester.pumpAndSettle();
     await tester.enterText(
-      find.byWidgetPredicate((widget) =>
-          widget is TextFormField &&
-          widget.decoration.labelText == 'Queixa / motivo do exame'),
+      find.byType(TextFormField).at(0),
       'Conferência manual',
     );
     await tester.enterText(
-      find.byWidgetPredicate((widget) =>
-          widget is TextFormField &&
-          widget.decoration.labelText == 'Especialidade que solicitou o exame'),
+      find.byType(TextFormField).at(1),
       'Clínica Médica',
     );
 
