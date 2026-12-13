@@ -143,6 +143,7 @@ class BackupService {
         'medication_history_v1',
         'preventive_records_v1',
         'provider_favorites_v1',
+        'doctor_specialty_favorites_v1',
       ]) {
         final localRaw = prefs.getString(key);
         final importedRaw = importedValues[key];
@@ -159,7 +160,9 @@ class BackupService {
               ? ((record['cnes'] ?? '').toString().isNotEmpty
                   ? 'CNES:${record['cnes']}'
                   : 'MANUAL:${record['name']}|${record['city']}|${record['uf']}')
-              : (record['id'] ?? '').toString();
+              : key == 'doctor_specialty_favorites_v1'
+                  ? 'DOCTOR:${(record['doctor'] ?? '').toString().trim().toLowerCase()}|${(record['specialty'] ?? '').toString().trim().toLowerCase()}'
+                  : (record['id'] ?? '').toString();
           if (id.isEmpty || (key == 'doctor_specialty_favorites_v1' && id == 'DOCTOR:|')) continue;
           final existing = merged[id];
           if (existing == null || _incomingIsNewer(existing, record)) {
