@@ -71,9 +71,9 @@ class _ExamResultsPageState extends State<ExamResultsPage> {
               referenceRange: reference.text.trim(),
             )
           : null;
-      // Let the nested route detach before updating the parent dialog state.
-      await WidgetsBinding.instance.endOfFrame;
-      await WidgetsBinding.instance.endOfFrame;
+      // showDialog completes as soon as pop starts; wait for the reverse
+      // transition so nested TextFields are detached before disposal/rebuild.
+      await Future<void>.delayed(const Duration(milliseconds: 300));
       if (item != null) {
         setD(() {
           if (existing == null) {
@@ -140,10 +140,9 @@ class _ExamResultsPageState extends State<ExamResultsPage> {
           )
         : null;
 
-    // Do not rebuild the page or persist changes while the dialog route is
-    // still reversing: its form fields must first detach from their controllers.
-    await WidgetsBinding.instance.endOfFrame;
-    await WidgetsBinding.instance.endOfFrame;
+    // showDialog resolves when pop begins, not when its reverse animation ends.
+    // Keep the form controllers alive until the route has fully detached.
+    await Future<void>.delayed(const Duration(milliseconds: 300));
     complaint.dispose();
     specialty.dispose();
 
