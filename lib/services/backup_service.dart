@@ -160,7 +160,7 @@ class BackupService {
                   ? 'CNES:${record['cnes']}'
                   : 'MANUAL:${record['name']}|${record['city']}|${record['uf']}')
               : (record['id'] ?? '').toString();
-          if (id.isEmpty) continue;
+          if (id.isEmpty || (key == 'doctor_specialty_favorites_v1' && id == 'DOCTOR:|')) continue;
           final existing = merged[id];
           if (existing == null || _incomingIsNewer(existing, record)) {
             merged[id] = record;
