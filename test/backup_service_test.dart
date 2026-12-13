@@ -193,8 +193,6 @@ void main() {
     final exams = jsonDecode(prefs.getString('exam_results_history_v1')!) as List;
     expect(exams.single['pdfPath'], localPdf.path);
   });
-}
-
 
   test('sincroniza exames do backup mesmo quando o PDF não está anexado', () async {
     SharedPreferences.setMockInitialValues({
@@ -223,3 +221,4 @@ void main() {
     expect(restored['pdfPath'], '');
     expect(restored['results'].single['value'], '95');
   });
+}
