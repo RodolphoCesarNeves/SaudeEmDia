@@ -35,8 +35,8 @@ class _ExamResultsPageState extends State<ExamResultsPage> {
   String _dateTime(DateTime d)=>'${_date(d)} às ${d.hour.toString().padLeft(2,'0')}:${d.minute.toString().padLeft(2,'0')}';
 
   Future<void> _edit([ExamResultRecord? old]) async {
-    final complaint=TextEditingController(text:old?.complaint??'');
-    final specialty=TextEditingController(text:old?.specialty??'');
+    var complaintText=old?.complaint??'';
+    var specialtyText=old?.specialty??'';
     var category=old==null?ExamCatalog.categories.first:ExamCatalog.categoryOf(old.examType);
     var exam=old?.examType??ExamCatalog.examsIn(category).first;
     var performedAt=old?.performedAt??DateTime.now();
@@ -48,27 +48,27 @@ class _ExamResultsPageState extends State<ExamResultsPage> {
     final formKey=GlobalKey<FormState>();
 
     Future<void> addAnalyte(StateSetter setD,[ExamAnalyteResult? existing]) async {
-      final name=TextEditingController(text:existing?.name??'');
-      final value=TextEditingController(text:existing?.value??'');
-      final unit=TextEditingController(text:existing?.unit??'');
-      final reference=TextEditingController(text:existing?.referenceRange??'');
+      var nameText=existing?.name??'';
+      var valueText=existing?.value??'';
+      var unitText=existing?.unit??'';
+      var referenceText=existing?.referenceRange??'';
       final valid=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
         title:Text(existing==null?'Adicionar resultado':'Editar resultado'),
         content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-          TextField(controller:name,decoration:const InputDecoration(labelText:'Exame / marcador'),autofocus:true),
-          TextField(controller:value,decoration:const InputDecoration(labelText:'Resultado / valor')),
-          TextField(controller:unit,decoration:const InputDecoration(labelText:'Unidade (ex.: mg/dL, %, U/L)')),
-          TextField(controller:reference,decoration:const InputDecoration(labelText:'Referência do laboratório (opcional)')),
+          TextFormField(initialValue:nameText,decoration:const InputDecoration(labelText:'Exame / marcador'),autofocus:true,onChanged:(v)=>nameText=v),
+          TextFormField(initialValue:valueText,decoration:const InputDecoration(labelText:'Resultado / valor'),onChanged:(v)=>valueText=v),
+          TextFormField(initialValue:unitText,decoration:const InputDecoration(labelText:'Unidade (ex.: mg/dL, %, U/L)'),onChanged:(v)=>unitText=v),
+          TextFormField(initialValue:referenceText,decoration:const InputDecoration(labelText:'Referência do laboratório (opcional)'),onChanged:(v)=>referenceText=v),
         ])),
-        actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancelar')),FilledButton(onPressed:()=>Navigator.pop(ctx,name.text.trim().isNotEmpty&&value.text.trim().isNotEmpty),child:const Text('Salvar'))],
+        actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancelar')),FilledButton(onPressed:()=>Navigator.pop(ctx,nameText.trim().isNotEmpty&&valueText.trim().isNotEmpty),child:const Text('Salvar'))],
       ));
       final item = valid == true
           ? ExamAnalyteResult(
               id: existing?.id ?? 'manual_${DateTime.now().microsecondsSinceEpoch}',
-              name: name.text.trim(),
-              value: value.text.trim(),
-              unit: unit.text.trim(),
-              referenceRange: reference.text.trim(),
+              name: nameText.trim(),
+              value: valueText.trim(),
+              unit: unitText.trim(),
+              referenceRange: referenceText.trim(),
             )
           : null;
       // showDialog completes as soon as pop starts; wait for the reverse
@@ -84,8 +84,6 @@ class _ExamResultsPageState extends State<ExamResultsPage> {
           }
         });
       }
-      // Controllers are intentionally not disposed here: the dialog route
-      // may still retain its TextField subtree during the reverse transition.
     }
 
     final saved=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setD)=>AlertDialog(
@@ -93,8 +91,8 @@ class _ExamResultsPageState extends State<ExamResultsPage> {
       content:SizedBox(width:MediaQuery.of(ctx).size.width < 520 ? MediaQuery.of(ctx).size.width * 0.85 : 480,child:Form(key:formKey,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
         DropdownButtonFormField<String>(value:category,isExpanded:true,decoration:const InputDecoration(labelText:'Categoria'),items:ExamCatalog.categories.map((v)=>DropdownMenuItem(value:v,child:Text(v,overflow:TextOverflow.ellipsis))).toList(),onChanged:(v)=>setD((){category=v??category;exam=ExamCatalog.examsIn(category).first;})),
         DropdownButtonFormField<String>(value:exam,decoration:const InputDecoration(labelText:'Tipo de exame'),isExpanded:true,items:ExamCatalog.examsIn(category).map((v)=>DropdownMenuItem(value:v,child:Text(v,overflow:TextOverflow.ellipsis))).toList(),onChanged:(v)=>setD(()=>exam=v??exam)),
-        TextFormField(controller:complaint,decoration:const InputDecoration(labelText:'Queixa / motivo do exame'),validator:(v)=>v==null||v.trim().isEmpty?'Informe o motivo ou queixa':null),
-        TextFormField(controller:specialty,decoration:const InputDecoration(labelText:'Especialidade que solicitou o exame'),validator:(v)=>v==null||v.trim().isEmpty?'Informe a especialidade':null),
+        TextFormField(initialValue:complaintText,decoration:const InputDecoration(labelText:'Queixa / motivo do exame'),onChanged:(v)=>complaintText=v,validator:(v)=>v==null||v.trim().isEmpty?'Informe o motivo ou queixa':null),
+        TextFormField(initialValue:specialtyText,decoration:const InputDecoration(labelText:'Especialidade que solicitou o exame'),onChanged:(v)=>specialtyText=v,validator:(v)=>v==null||v.trim().isEmpty?'Informe a especialidade':null),
         ListTile(contentPadding:EdgeInsets.zero,title:const Text('Data e hora de realização'),subtitle:Text(_dateTime(performedAt)),trailing:const Icon(Icons.edit_calendar),onTap:() async {final d=await showDatePicker(context:ctx,initialDate:performedAt,firstDate:DateTime(1950),lastDate:DateTime(2100));if(d==null)return;final t=await showTimePicker(context:ctx,initialTime:TimeOfDay.fromDateTime(performedAt));if(t!=null)setD(()=>performedAt=DateTime(d.year,d.month,d.day,t.hour,t.minute));}),
         const Divider(),
         Align(alignment:Alignment.centerLeft,child:Text('Laudo em PDF',style:Theme.of(ctx).textTheme.titleSmall)),
@@ -122,15 +120,15 @@ class _ExamResultsPageState extends State<ExamResultsPage> {
         const SizedBox(height:8),
         const Text('Revise todos os nomes, valores e unidades antes de salvar. Você pode editar, remover ou adicionar marcadores manualmente. A extração automática pode confundir exames com nomes semelhantes. Confira todos os valores com o laudo original. PDFs digitalizados como imagem podem exigir OCR externo ou digitação manual.',style:TextStyle(fontSize:11,color:Colors.blueGrey)),
       ])))),
-      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancelar')),FilledButton(onPressed:(){if(formKey.currentState!.validate())Navigator.pop(ctx,true);},child:const Text('Salvar registro'))],
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancelar')),FilledButton(onPressed:(){if(formKey.currentState!.validate()){formKey.currentState!.save();Navigator.pop(ctx,true);}},child:const Text('Salvar registro'))],
     )));
     final item = saved == true
         ? ExamResultRecord(
             id: old?.id ?? 'exam_${DateTime.now().microsecondsSinceEpoch}',
             examType: exam,
             performedAt: performedAt,
-            specialty: specialty.text.trim(),
-            complaint: complaint.text.trim(),
+            specialty: specialtyText.trim(),
+            complaint: complaintText.trim(),
             pdfPath: pdfPath,
             pdfFileName: pdfFileName,
             extractedText: extractedText,
@@ -141,8 +139,6 @@ class _ExamResultsPageState extends State<ExamResultsPage> {
     // showDialog resolves when pop begins, not when its reverse animation ends.
     // Keep the form controllers alive until the route has fully detached.
     await Future<void>.delayed(const Duration(milliseconds: 300));
-    // The dialog subtree may still be retained briefly by the Navigator
-    // overlay after showDialog completes; avoid disposing live field controllers.
 
     if (item != null) {
       if (old == null) {
