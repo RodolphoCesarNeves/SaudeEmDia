@@ -269,13 +269,27 @@ class _AgendaPageState extends State<AgendaPage> {
       return;
     }
     final favorite = DoctorSpecialtyFavorite(doctor: e.doctor.trim(), specialty: e.specialty.trim(), clinic: e.place.trim());
-    final added = await favoriteStore.addIfAbsent(favorite);
+    final id = favoriteStore.idFor(favorite);
+    // Consulta o armazenamento para refletir remoções feitas na tela Favoritos.
+    final isFavorite = await favoriteStore.contains(favorite);
+    if (isFavorite) {
+      await favoriteStore.remove(favorite);
+    } else {
+      await favoriteStore.addIfAbsent(favorite);
+    }
     if (!mounted) return;
     setState(() {
-      // A ação é idempotente: o favorito permanece marcado mesmo quando já existia.
-      favoriteIds.add(favoriteStore.idFor(favorite));
+      if (isFavorite) {
+        favoriteIds.remove(id);
+      } else {
+        favoriteIds.add(id);
+      }
     });
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(added ? 'Médico e especialidade adicionados aos favoritos.' : 'Este médico e esta especialidade já estão nos favoritos. Nenhuma cópia foi criada.')));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(isFavorite
+          ? 'Médico e especialidade removidos dos favoritos.'
+          : 'Médico e especialidade adicionados aos favoritos.'),
+    ));
   }
 
   Future<void> _delete(_Entry e) async {
