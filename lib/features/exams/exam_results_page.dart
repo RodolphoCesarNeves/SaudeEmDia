@@ -52,15 +52,16 @@ class _ExamResultsPageState extends State<ExamResultsPage> {
       var valueText=existing?.value??'';
       var unitText=existing?.unit??'';
       var referenceText=existing?.referenceRange??'';
+      final analyteFormKey=GlobalKey<FormState>();
       final valid=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
         title:Text(existing==null?'Adicionar resultado':'Editar resultado'),
-        content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-          TextFormField(initialValue:nameText,decoration:const InputDecoration(labelText:'Exame / marcador'),autofocus:true,onChanged:(v)=>nameText=v),
-          TextFormField(initialValue:valueText,decoration:const InputDecoration(labelText:'Resultado / valor'),onChanged:(v)=>valueText=v),
-          TextFormField(initialValue:unitText,decoration:const InputDecoration(labelText:'Unidade (ex.: mg/dL, %, U/L)'),onChanged:(v)=>unitText=v),
-          TextFormField(initialValue:referenceText,decoration:const InputDecoration(labelText:'Referência do laboratório (opcional)'),onChanged:(v)=>referenceText=v),
-        ])),
-        actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancelar')),FilledButton(onPressed:()=>Navigator.pop(ctx,nameText.trim().isNotEmpty&&valueText.trim().isNotEmpty),child:const Text('Salvar'))],
+        content:Form(key:analyteFormKey,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+          TextFormField(initialValue:nameText,decoration:const InputDecoration(labelText:'Exame / marcador'),autofocus:true,onSaved:(v)=>nameText=v??''),
+          TextFormField(initialValue:valueText,decoration:const InputDecoration(labelText:'Resultado / valor'),onSaved:(v)=>valueText=v??''),
+          TextFormField(initialValue:unitText,decoration:const InputDecoration(labelText:'Unidade (ex.: mg/dL, %, U/L)'),onSaved:(v)=>unitText=v??''),
+          TextFormField(initialValue:referenceText,decoration:const InputDecoration(labelText:'Referência do laboratório (opcional)'),onSaved:(v)=>referenceText=v??''),
+        ]))),
+        actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancelar')),FilledButton(onPressed:(){analyteFormKey.currentState!.save();Navigator.pop(ctx,nameText.trim().isNotEmpty&&valueText.trim().isNotEmpty);},child:const Text('Salvar'))],
       ));
       final item = valid == true
           ? ExamAnalyteResult(
@@ -88,8 +89,8 @@ class _ExamResultsPageState extends State<ExamResultsPage> {
       content:SizedBox(width:MediaQuery.of(ctx).size.width < 520 ? MediaQuery.of(ctx).size.width * 0.85 : 480,child:Form(key:formKey,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
         DropdownButtonFormField<String>(value:category,isExpanded:true,decoration:const InputDecoration(labelText:'Categoria'),items:ExamCatalog.categories.map((v)=>DropdownMenuItem(value:v,child:Text(v,overflow:TextOverflow.ellipsis))).toList(),onChanged:(v)=>setD((){category=v??category;exam=ExamCatalog.examsIn(category).first;})),
         DropdownButtonFormField<String>(value:exam,decoration:const InputDecoration(labelText:'Tipo de exame'),isExpanded:true,items:ExamCatalog.examsIn(category).map((v)=>DropdownMenuItem(value:v,child:Text(v,overflow:TextOverflow.ellipsis))).toList(),onChanged:(v)=>setD(()=>exam=v??exam)),
-        TextFormField(initialValue:complaintText,decoration:const InputDecoration(labelText:'Queixa / motivo do exame'),onChanged:(v)=>complaintText=v,validator:(v)=>v==null||v.trim().isEmpty?'Informe o motivo ou queixa':null),
-        TextFormField(initialValue:specialtyText,decoration:const InputDecoration(labelText:'Especialidade que solicitou o exame'),onChanged:(v)=>specialtyText=v,validator:(v)=>v==null||v.trim().isEmpty?'Informe a especialidade':null),
+        TextFormField(initialValue:complaintText,decoration:const InputDecoration(labelText:'Queixa / motivo do exame'),onSaved:(v)=>complaintText=v??'',validator:(v)=>v==null||v.trim().isEmpty?'Informe o motivo ou queixa':null),
+        TextFormField(initialValue:specialtyText,decoration:const InputDecoration(labelText:'Especialidade que solicitou o exame'),onSaved:(v)=>specialtyText=v??'',validator:(v)=>v==null||v.trim().isEmpty?'Informe a especialidade':null),
         ListTile(contentPadding:EdgeInsets.zero,title:const Text('Data e hora de realização'),subtitle:Text(_dateTime(performedAt)),trailing:const Icon(Icons.edit_calendar),onTap:() async {final d=await showDatePicker(context:ctx,initialDate:performedAt,firstDate:DateTime(1950),lastDate:DateTime(2100));if(d==null)return;final t=await showTimePicker(context:ctx,initialTime:TimeOfDay.fromDateTime(performedAt));if(t!=null)setD(()=>performedAt=DateTime(d.year,d.month,d.day,t.hour,t.minute));}),
         const Divider(),
         Align(alignment:Alignment.centerLeft,child:Text('Laudo em PDF',style:Theme.of(ctx).textTheme.titleSmall)),
