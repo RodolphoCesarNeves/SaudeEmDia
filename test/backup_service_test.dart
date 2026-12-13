@@ -195,6 +195,21 @@ void main() {
   });
 
   test('sincroniza exames do backup mesmo quando o PDF não está anexado', () async {
+    final temp = await Directory.systemTemp.createTemp('saude-em-dia-no-pdf-');
+    addTearDown(() async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+        const MethodChannel('plugins.flutter.io/path_provider'),
+        null,
+      );
+      await temp.delete(recursive: true);
+    });
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/path_provider'),
+      (call) async => temp.path,
+    );
+
     SharedPreferences.setMockInitialValues({
       'exam_results_history_v1': jsonEncode([
         {'id': 'exam-local', 'examType': 'Hemograma', 'performedAt': '2026-01-01T08:00:00.000', 'results': []},
