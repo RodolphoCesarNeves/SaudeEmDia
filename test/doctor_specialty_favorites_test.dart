@@ -43,6 +43,18 @@ void main() {
     expect(favorites.single.doctor, 'Dra. Ana Souza');
     expect(favorites.single.specialty, 'Cardiologia');
 
+    await tester.tap(find.byType(PopupMenuButton<String>).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Editar'));
+    await tester.pumpAndSettle();
+    final editFields = find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField));
+    await tester.enterText(editFields.at(2), 'Medicina Interna');
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Especialidade: Medicina Interna'), findsOneWidget);
+    final savedAgain = jsonDecode(prefs.getString('appointments_v1')!) as List;
+    expect(savedAgain.single['specialty'], 'Medicina Interna');
+
   });
 
   testWidgets('favorites screen lists doctor and specialty and can remove it', (tester) async {
