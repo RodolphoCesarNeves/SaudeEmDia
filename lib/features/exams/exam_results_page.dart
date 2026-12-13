@@ -71,9 +71,6 @@ class _ExamResultsPageState extends State<ExamResultsPage> {
               referenceRange: referenceText.trim(),
             )
           : null;
-      // showDialog completes as soon as pop starts; wait for the reverse
-      // transition so nested TextFields are detached before disposal/rebuild.
-      await Future<void>.delayed(const Duration(milliseconds: 300));
       if (item != null) {
         setD(() {
           if (existing == null) {
@@ -136,9 +133,6 @@ class _ExamResultsPageState extends State<ExamResultsPage> {
           )
         : null;
 
-    // showDialog resolves when pop begins, not when its reverse animation ends.
-    // Keep the form controllers alive until the route has fully detached.
-    await Future<void>.delayed(const Duration(milliseconds: 300));
 
     if (item != null) {
       if (old == null) {
