@@ -89,8 +89,8 @@ class _ExamResultsPageState extends State<ExamResultsPage> {
       content:SizedBox(width:MediaQuery.of(ctx).size.width < 520 ? MediaQuery.of(ctx).size.width * 0.85 : 480,child:Form(key:formKey,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
         DropdownButtonFormField<String>(value:category,isExpanded:true,decoration:const InputDecoration(labelText:'Categoria'),items:ExamCatalog.categories.map((v)=>DropdownMenuItem(value:v,child:Text(v,overflow:TextOverflow.ellipsis))).toList(),onChanged:(v)=>setD((){category=v??category;exam=ExamCatalog.examsIn(category).first;})),
         DropdownButtonFormField<String>(value:exam,decoration:const InputDecoration(labelText:'Tipo de exame'),isExpanded:true,items:ExamCatalog.examsIn(category).map((v)=>DropdownMenuItem(value:v,child:Text(v,overflow:TextOverflow.ellipsis))).toList(),onChanged:(v)=>setD(()=>exam=v??exam)),
-        TextFormField(initialValue:complaintText,decoration:const InputDecoration(labelText:'Queixa / motivo do exame'),onChanged:(v)=>complaintText=v,onSaved:(v)=>complaintText=v??'',validator:(v)=>v==null||v.trim().isEmpty?'Informe o motivo ou queixa':null),
-        TextFormField(initialValue:specialtyText,decoration:const InputDecoration(labelText:'Especialidade que solicitou o exame'),onChanged:(v)=>specialtyText=v,onSaved:(v)=>specialtyText=v??'',validator:(v)=>v==null||v.trim().isEmpty?'Informe a especialidade':null),
+        TextFormField(initialValue:complaintText,decoration:const InputDecoration(labelText:'Queixa / motivo do exame'),onChanged:(v){complaintText=v;debugPrint('EXAM_FORM complaint changed: $v');},onSaved:(v){complaintText=v??'';debugPrint('EXAM_FORM complaint saved: $complaintText');},validator:(v){debugPrint('EXAM_FORM complaint validate: $v');return v==null||v.trim().isEmpty?'Informe o motivo ou queixa':null;}),
+        TextFormField(initialValue:specialtyText,decoration:const InputDecoration(labelText:'Especialidade que solicitou o exame'),onChanged:(v){specialtyText=v;debugPrint('EXAM_FORM specialty changed: $v');},onSaved:(v){specialtyText=v??'';debugPrint('EXAM_FORM specialty saved: $specialtyText');},validator:(v){debugPrint('EXAM_FORM specialty validate: $v');return v==null||v.trim().isEmpty?'Informe a especialidade':null;}),
         ListTile(contentPadding:EdgeInsets.zero,title:const Text('Data e hora de realização'),subtitle:Text(_dateTime(performedAt)),trailing:const Icon(Icons.edit_calendar),onTap:() async {final d=await showDatePicker(context:ctx,initialDate:performedAt,firstDate:DateTime(1950),lastDate:DateTime(2100));if(d==null)return;final t=await showTimePicker(context:ctx,initialTime:TimeOfDay.fromDateTime(performedAt));if(t!=null)setD(()=>performedAt=DateTime(d.year,d.month,d.day,t.hour,t.minute));}),
         const Divider(),
         Align(alignment:Alignment.centerLeft,child:Text('Laudo em PDF',style:Theme.of(ctx).textTheme.titleSmall)),
@@ -118,7 +118,7 @@ class _ExamResultsPageState extends State<ExamResultsPage> {
         const SizedBox(height:8),
         const Text('Revise todos os nomes, valores e unidades antes de salvar. Você pode editar, remover ou adicionar marcadores manualmente. A extração automática pode confundir exames com nomes semelhantes. Confira todos os valores com o laudo original. PDFs digitalizados como imagem podem exigir OCR externo ou digitação manual.',style:TextStyle(fontSize:11,color:Colors.blueGrey)),
       ])))),
-      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancelar')),FilledButton(onPressed:(){if(formKey.currentState!.validate()){formKey.currentState!.save();Navigator.pop(ctx,true);}},child:const Text('Salvar registro'))],
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancelar')),FilledButton(onPressed:(){debugPrint('EXAM_FORM submit local complaint=$complaintText specialty=$specialtyText');final valid=formKey.currentState!.validate();debugPrint('EXAM_FORM validation=$valid');if(valid){formKey.currentState!.save();debugPrint('EXAM_FORM submit saved complaint=$complaintText specialty=$specialtyText');Navigator.pop(ctx,true);}},child:const Text('Salvar registro'))],
     )));
     final item = saved == true
         ? ExamResultRecord(
@@ -136,6 +136,7 @@ class _ExamResultsPageState extends State<ExamResultsPage> {
 
 
     if (item != null) {
+      debugPrint('EXAM_FORM persist complaint=${item.complaint} specialty=${item.specialty}');
       if (old == null) {
         records.add(item);
       } else {
