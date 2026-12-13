@@ -30,7 +30,7 @@ class _ExamResultsPageState extends State<ExamResultsPage> {
   @override void initState(){super.initState();_load();}
   @override void dispose(){search.dispose();specialtyFilter.dispose();super.dispose();}
   Future<void> _load() async {final data=await repository.load();if(!mounted)return;setState((){records=data;loading=false;});}
-  Future<void> _save() async {records.sort((a,b)=>b.performedAt.compareTo(a.performedAt));await repository.save(records);if(mounted)setState((){});}
+  Future<void> _save() async {records.sort((a,b)=>b.performedAt.compareTo(a.performedAt));await repository.save(records);debugPrint('EXAM_HISTORY saved count=${records.length} complaints=${records.map((r)=>r.complaint).join('|')}');if(mounted)setState((){});}
   String _date(DateTime d)=>'${d.day.toString().padLeft(2,'0')}/${d.month.toString().padLeft(2,'0')}/${d.year}';
   String _dateTime(DateTime d)=>'${_date(d)} às ${d.hour.toString().padLeft(2,'0')}:${d.minute.toString().padLeft(2,'0')}';
 
@@ -63,6 +63,7 @@ class _ExamResultsPageState extends State<ExamResultsPage> {
         ]))),
         actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancelar')),FilledButton(onPressed:(){analyteFormKey.currentState!.save();Navigator.pop(ctx,nameText.trim().isNotEmpty&&valueText.trim().isNotEmpty);},child:const Text('Salvar'))],
       ));
+      debugPrint('ANALYTE_FORM dialog valid=$valid name=$nameText value=$valueText unit=$unitText');
       final item = valid == true
           ? ExamAnalyteResult(
               id: existing?.id ?? 'manual_${DateTime.now().microsecondsSinceEpoch}',
@@ -74,12 +75,14 @@ class _ExamResultsPageState extends State<ExamResultsPage> {
           : null;
       if (item != null) {
         setD(() {
+          debugPrint('ANALYTE_FORM before update existing=${existing?.id} analytes=${analytes.map((e)=>'${e.name}:${e.value}').join('|')} new=${item.name}:${item.value}');
           if (existing == null) {
             analytes.add(item);
           } else {
             final i = analytes.indexWhere((e) => e.id == existing.id);
             if (i >= 0) analytes[i] = item;
           }
+          debugPrint('ANALYTE_FORM after update analytes=${analytes.map((e)=>'${e.name}:${e.value}').join('|')}');
         });
       }
     }
@@ -202,6 +205,7 @@ class _ExamResultsPageState extends State<ExamResultsPage> {
       final matchesSpecialty=spec.isEmpty||r.specialty.toLowerCase().contains(spec);
       return matchesYear&&matchesType&&matchesRange&&matchesText&&matchesSpecialty;
     }).toList()..sort((a,b)=>b.performedAt.compareTo(a.performedAt));
+    debugPrint('EXAM_HISTORY build year=$selectedYear records=${records.length} filtered=${filtered.map((r)=>'${r.complaint}:${r.performedAt.year}').join('|')}');
     final chartTypes=records.map((r)=>r.examType).toSet().toList()..sort();
     final selectedChartType=chartExam=='Todos'?(examFilter!='Todos'?examFilter:(chartTypes.isEmpty?'':chartTypes.first)):chartExam;
     final chartRecords=records.where((r)=>r.examType==selectedChartType).toList()..sort((a,b)=>a.performedAt.compareTo(b.performedAt));
