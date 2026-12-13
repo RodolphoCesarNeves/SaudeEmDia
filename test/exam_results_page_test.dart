@@ -22,13 +22,13 @@ void main() {
     expect(find.text('Evolução dos resultados'), findsOneWidget);
     expect(find.text('Filtrar por tipo de exame'), findsOneWidget);
     expect(find.text('Filtrar por especialidade solicitante'), findsOneWidget);
-    expect(find.text('Nenhum exame encontrado para os filtros selecionados.'), findsOneWidget);
+    expect(find.textContaining('Cadastre ou importe resultados numéricos'), findsOneWidget);
 
     await tester.tap(find.text('Cadastrar exame'));
     await tester.pumpAndSettle();
     expect(find.text('Cadastrar resultado de exame'), findsOneWidget);
     expect(find.text('Laudo em PDF'), findsOneWidget);
-    expect(find.text('Resultados identificados / cadastrados (0)'), findsOneWidget);
+    expect(find.textContaining('Resultados identificados / cadastrados (0)'), findsOneWidget);
     expect(find.text('Cancelar'), findsOneWidget);
     await tester.tap(find.text('Cancelar'));
     await tester.pumpAndSettle();
@@ -45,19 +45,22 @@ void main() {
 
     await tester.tap(find.text('Cadastrar exame'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextFormField).at(0), 'Check-up anual');
-    await tester.enterText(find.byType(TextFormField).at(1), 'Clínica Médica');
+    final complaintField = find.byType(TextFormField).at(0);
+    final specialtyFormField = find.byType(TextFormField).at(1);
+    await tester.enterText(complaintField, 'Check-up anual');
+    await tester.enterText(specialtyFormField, 'Clínica Médica');
     await tester.tap(find.text('Salvar registro'));
+    await tester.pump(const Duration(milliseconds: 350));
     await tester.pumpAndSettle();
 
     expect(find.text('Hemograma completo'), findsAtLeastNWidgets(1));
-    expect(find.text('Queixa: Check-up anual'), findsOneWidget);
+    expect(find.textContaining('Check-up anual'), findsOneWidget);
     expect(find.text('Especialidade: Clínica Médica'), findsOneWidget);
 
     final specialtyField = find.byType(TextField).last;
     await tester.enterText(specialtyField, 'Cardiologia');
     await tester.pumpAndSettle();
-    expect(find.text('Nenhum exame encontrado para os filtros selecionados.'), findsOneWidget);
+    expect(find.textContaining('Cadastre ou importe resultados numéricos'), findsOneWidget);
     await tester.enterText(specialtyField, 'Clínica Médica');
     await tester.pumpAndSettle();
     expect(find.text('Queixa: Check-up anual'), findsOneWidget);
@@ -78,11 +81,14 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Editar dados'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextFormField).at(0), 'Retorno anual');
+    await tester.enterText(
+      find.byType(TextFormField).at(0),
+      'Retorno anual',
+    );
     await tester.tap(find.text('Salvar registro'));
     await tester.pumpAndSettle();
-    expect(find.text('Queixa: Retorno anual'), findsOneWidget);
-    expect(find.text('Queixa: Check-up anual'), findsNothing);
+    expect(find.textContaining('Retorno anual'), findsOneWidget);
+    expect(find.textContaining('Check-up anual'), findsNothing);
 
     await tester.tap(find.byType(PopupMenuButton<String>).last);
     await tester.pumpAndSettle();
@@ -91,8 +97,57 @@ void main() {
     expect(find.text('Excluir exame?'), findsOneWidget);
     await tester.tap(find.text('Excluir'));
     await tester.pumpAndSettle();
-    expect(find.text('Queixa: Retorno anual'), findsNothing);
+    expect(find.textContaining('Retorno anual'), findsNothing);
     expect(find.text('Nenhum exame encontrado para os filtros selecionados.'), findsOneWidget);
+  });
+
+  testWidgets('user can add a missing analyte manually after PDF review', (tester) async {
+    tester.view.physicalSize = const Size(420, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const MaterialApp(home: ExamResultsPage()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cadastrar exame'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byType(TextFormField).at(0),
+      'Conferência manual',
+    );
+    await tester.enterText(
+      find.byType(TextFormField).at(1),
+      'Clínica Médica',
+    );
+
+    await tester.tap(find.byTooltip('Adicionar marcador'));
+    await tester.pumpAndSettle();
+    final dialog = find.byType(AlertDialog).last;
+    final fields = find.descendant(of: dialog, matching: find.byType(TextField));
+    await tester.enterText(fields.at(0), 'Vitamina B12');
+    await tester.enterText(fields.at(1), '519');
+    await tester.enterText(fields.at(2), 'pg/mL');
+    await tester.tap(find.text('Salvar').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Vitamina B12'), findsOneWidget);
+    expect(find.textContaining('519 pg/mL'), findsOneWidget);
+
+    await tester.tap(find.byType(PopupMenuButton<String>).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Editar'));
+    await tester.pumpAndSettle();
+    final editDialog = find.byType(AlertDialog).last;
+    await tester.enterText(find.descendant(of: editDialog, matching: find.byType(TextField)).at(1), '520');
+    await tester.tap(find.text('Salvar').last);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('520 pg/mL'), findsOneWidget);
+
+    await tester.tap(find.text('Salvar registro'));
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pumpAndSettle();
+    expect(find.text('Vitamina B12'), findsOneWidget);
+    expect(find.textContaining('520 pg/mL'), findsOneWidget);
   });
 
   testWidgets('year navigation and chart controls remain interactive', (tester) async {

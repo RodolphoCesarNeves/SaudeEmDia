@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../domain/health_provider.dart';
 import '../../services/provider_favorites_store.dart';
+import '../../services/doctor_specialty_favorites_store.dart';
 
 class FavoritesPage extends StatefulWidget {
   const FavoritesPage({super.key});
@@ -13,6 +14,8 @@ class FavoritesPage extends StatefulWidget {
 
 class _FavoritesPageState extends State<FavoritesPage> {
   final store = ProviderFavoritesStore();
+  final doctorStore = DoctorSpecialtyFavoritesStore();
+  List<DoctorSpecialtyFavorite> doctorFavorites = [];
   List<HealthProvider> favorites = [];
   bool loading = true;
 
@@ -24,11 +27,20 @@ class _FavoritesPageState extends State<FavoritesPage> {
 
   Future<void> _refresh() async {
     final saved = await store.load();
+    final savedDoctors = await doctorStore.load();
     if (!mounted) return;
     setState(() {
       favorites = saved;
+      doctorFavorites = savedDoctors;
       loading = false;
     });
+  }
+
+  Future<void> _removeDoctor(DoctorSpecialtyFavorite favorite) async {
+    await doctorStore.remove(favorite);
+    await _refresh();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Médico removido dos favoritos.')));
   }
 
   Future<void> _remove(HealthProvider provider) async {
@@ -133,7 +145,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
                     child: CircularProgressIndicator(),
                   ),
                 )
-              else if (favorites.isEmpty)
+              else if (favorites.isEmpty && doctorFavorites.isEmpty)
                 Container(
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
@@ -156,12 +168,38 @@ class _FavoritesPageState extends State<FavoritesPage> {
                       ),
                     ],
                   ),
-                )
-              else
+                ),
+              if (doctorFavorites.isNotEmpty) ...[
+                Text('Médicos e especialidades', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                ...doctorFavorites.map(_doctorFavoriteCard),
+              ],
+              if (favorites.isNotEmpty) ...[
+                Text('Estabelecimentos favoritos', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
                 ...favorites.map(_favoriteCard),
+              ],
             ],
           ),
         ),
+      );
+
+
+  Widget _doctorFavoriteCard(DoctorSpecialtyFavorite favorite) => Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(15),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Icon(Icons.star, color: Colors.amber, size: 25),
+          const SizedBox(width: 10),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(favorite.doctor, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            const SizedBox(height: 3),
+            Text(favorite.specialty, style: const TextStyle(color: Color(0xFF087F8C), fontWeight: FontWeight.w600)),
+            if (favorite.clinic.isNotEmpty) Text(favorite.clinic, style: const TextStyle(color: Colors.blueGrey)),
+          ])),
+          IconButton(tooltip: 'Desfavoritar médico', onPressed: () => _removeDoctor(favorite), icon: const Icon(Icons.star, color: Colors.amber)),
+        ]),
       );
 
   Widget _favoriteCard(HealthProvider provider) => Container(

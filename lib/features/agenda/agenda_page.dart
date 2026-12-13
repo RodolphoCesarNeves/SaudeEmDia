@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../services/appointment_notification_service.dart';
+import '../../services/doctor_specialty_favorites_store.dart';
 
 enum AppointmentState { planned, completed, missed }
 
@@ -16,7 +17,7 @@ DateTime parseAppointmentDate(String value) {
 
 class _Entry {
   final String id;
-  String name, type, place, doctor;
+  String name, type, place, doctor, specialty;
   DateTime date;
   AppointmentState state;
 
@@ -26,6 +27,7 @@ class _Entry {
     required this.type,
     required this.place,
     required this.doctor,
+    required this.specialty,
     required this.date,
     required this.state,
   });
@@ -36,6 +38,7 @@ class _Entry {
         'type': type,
         'place': place,
         'doctor': doctor,
+        'specialty': specialty,
         'date': date.toIso8601String(),
         'state': state.name,
       };
@@ -46,6 +49,7 @@ class _Entry {
         type: j['type'],
         place: j['place'] ?? '',
         doctor: j['doctor'] ?? '',
+        specialty: j['specialty'] ?? '',
         date: parseAppointmentDate(j['date']),
         state: AppointmentState.values.firstWhere(
           (s) => s.name == j['state'],
@@ -64,6 +68,8 @@ class _AgendaPageState extends State<AgendaPage> {
   static const _key = 'appointments_v1';
   static const _notificationsKey = 'appointment_notifications_enabled';
   final entries = <_Entry>[];
+  final favoriteStore = DoctorSpecialtyFavoritesStore();
+  final favoriteIds = <String>{};
   bool loading = true;
   bool notificationsEnabled = false;
 
@@ -83,6 +89,8 @@ class _AgendaPageState extends State<AgendaPage> {
             .map((e) => _Entry.fromJson(Map<String, dynamic>.from(e))));
       } catch (_) {}
     }
+    final favorites = await favoriteStore.load();
+    favoriteIds.addAll(favorites.map(favoriteStore.idFor));
     if (notificationsEnabled) await _syncNotifications();
     if (mounted) setState(() => loading = false);
   }
@@ -140,7 +148,7 @@ class _AgendaPageState extends State<AgendaPage> {
       _key,
       jsonEncode(entries.map((e) => e.toJson()).toList()),
     );
-    await _syncNotifications();
+    if (notificationsEnabled) await _syncNotifications();
     if (mounted) setState(() {});
   }
 
@@ -148,6 +156,7 @@ class _AgendaPageState extends State<AgendaPage> {
     final name = TextEditingController(text: entry?.name ?? '');
     final place = TextEditingController(text: entry?.place ?? '');
     final doctor = TextEditingController(text: entry?.doctor ?? '');
+    final specialty = TextEditingController(text: entry?.specialty ?? '');
     var type = entry?.type ?? 'Consulta';
     final initial = entry?.date ?? DateTime.now().add(const Duration(days: 1));
     var date = DateTime(initial.year, initial.month, initial.day);
@@ -168,6 +177,10 @@ class _AgendaPageState extends State<AgendaPage> {
                 TextField(
                   controller: doctor,
                   decoration: const InputDecoration(labelText: 'Médico / profissional'),
+                ),
+                TextField(
+                  controller: specialty,
+                  decoration: const InputDecoration(labelText: 'Especialidade médica'),
                 ),
                 TextField(
                   controller: place,
@@ -233,6 +246,7 @@ class _AgendaPageState extends State<AgendaPage> {
           type: type,
           place: place.text.trim(),
           doctor: doctor.text.trim(),
+          specialty: specialty.text.trim(),
           date: DateTime(date.year, date.month, date.day, time.hour, time.minute),
           state: AppointmentState.planned,
         ));
@@ -242,10 +256,26 @@ class _AgendaPageState extends State<AgendaPage> {
           ..type = type
           ..place = place.text.trim()
           ..doctor = doctor.text.trim()
+          ..specialty = specialty.text.trim()
           ..date = DateTime(date.year, date.month, date.day, time.hour, time.minute);
       }
       await _save();
     }
+  }
+
+  Future<void> _toggleFavorite(_Entry e) async {
+    if (e.doctor.trim().isEmpty || e.specialty.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Informe o médico e a especialidade para adicionar aos favoritos.')));
+      return;
+    }
+    final favorite = DoctorSpecialtyFavorite(doctor: e.doctor.trim(), specialty: e.specialty.trim(), clinic: e.place.trim());
+    final added = await favoriteStore.addIfAbsent(favorite);
+    if (!mounted) return;
+    setState(() {
+      // A ação é idempotente: o favorito permanece marcado mesmo quando já existia.
+      favoriteIds.add(favoriteStore.idFor(favorite));
+    });
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(added ? 'Médico e especialidade adicionados aos favoritos.' : 'Este médico e esta especialidade já estão nos favoritos. Nenhuma cópia foi criada.')));
   }
 
   Future<void> _delete(_Entry e) async {
@@ -299,6 +329,11 @@ class _AgendaPageState extends State<AgendaPage> {
               Expanded(
                 child: Text(e.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
               ),
+              IconButton(
+                tooltip: favoriteIds.contains('DOCTOR:${e.doctor.trim().toLowerCase()}|${e.specialty.trim().toLowerCase()}') ? 'Remover dos favoritos' : 'Favoritar médico e especialidade',
+                onPressed: () => _toggleFavorite(e),
+                icon: Icon(Icons.star, color: favoriteIds.contains('DOCTOR:${e.doctor.trim().toLowerCase()}|${e.specialty.trim().toLowerCase()}') ? Colors.amber : Colors.blueGrey),
+              ),
               PopupMenuButton<String>(
                 onSelected: (v) {
                   if (v == 'edit') _edit(entry: e);
@@ -312,14 +347,21 @@ class _AgendaPageState extends State<AgendaPage> {
             ],
           ),
           Text('${e.type} • ${e.doctor}', style: const TextStyle(color: Colors.blueGrey)),
+          if (e.specialty.isNotEmpty) Text('Especialidade: ${e.specialty}', style: const TextStyle(color: Colors.blueGrey)),
           Text(e.place, style: const TextStyle(color: Colors.blueGrey)),
           const SizedBox(height: 8),
           Row(
             children: [
               Icon(Icons.event, color: color, size: 18),
               const SizedBox(width: 6),
-              Text('${e.date.day.toString().padLeft(2, '0')}/${e.date.month.toString().padLeft(2, '0')}/${e.date.year} • ${e.date.hour.toString().padLeft(2, '0')}:${e.date.minute.toString().padLeft(2, '0')}'),
-              const Spacer(),
+              Expanded(
+                child: Text(
+                  '${e.date.day.toString().padLeft(2, '0')}/${e.date.month.toString().padLeft(2, '0')}/${e.date.year} • ${e.date.hour.toString().padLeft(2, '0')}:${e.date.minute.toString().padLeft(2, '0')}',
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: 1,
+                ),
+              ),
+              const SizedBox(width: 8),
               Text(label, style: TextStyle(color: color, fontWeight: FontWeight.bold)),
             ],
           ),

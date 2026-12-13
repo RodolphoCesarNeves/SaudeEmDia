@@ -19,6 +19,7 @@ class _ExamResultsPageState extends State<ExamResultsPage> {
   final pdfService=ExamPdfService();
   final search=TextEditingController();
   final specialtyFilter=TextEditingController();
+  final historyScrollController=ScrollController();
   List<ExamResultRecord> records=[];
   bool loading=true;
   int selectedYear=DateTime.now().year;
@@ -28,15 +29,15 @@ class _ExamResultsPageState extends State<ExamResultsPage> {
   String chartAnalyte='';
 
   @override void initState(){super.initState();_load();}
-  @override void dispose(){search.dispose();specialtyFilter.dispose();super.dispose();}
+  @override void dispose(){search.dispose();specialtyFilter.dispose();historyScrollController.dispose();super.dispose();}
   Future<void> _load() async {final data=await repository.load();if(!mounted)return;setState((){records=data;loading=false;});}
-  Future<void> _save() async {records.sort((a,b)=>b.performedAt.compareTo(a.performedAt));await repository.save(records);if(mounted)setState((){});}
+  Future<void> _save() async {records.sort((a,b)=>b.performedAt.compareTo(a.performedAt));await repository.save(records);if(!mounted)return;setState((){});WidgetsBinding.instance.addPostFrameCallback((_){if(!mounted||!historyScrollController.hasClients)return;historyScrollController.jumpTo(historyScrollController.position.maxScrollExtent);});}
   String _date(DateTime d)=>'${d.day.toString().padLeft(2,'0')}/${d.month.toString().padLeft(2,'0')}/${d.year}';
   String _dateTime(DateTime d)=>'${_date(d)} às ${d.hour.toString().padLeft(2,'0')}:${d.minute.toString().padLeft(2,'0')}';
 
   Future<void> _edit([ExamResultRecord? old]) async {
-    final complaint=TextEditingController(text:old?.complaint??'');
-    final specialty=TextEditingController(text:old?.specialty??'');
+    var complaintText=old?.complaint??'';
+    var specialtyText=old?.specialty??'';
     var category=old==null?ExamCatalog.categories.first:ExamCatalog.categoryOf(old.examType);
     var exam=old?.examType??ExamCatalog.examsIn(category).first;
     var performedAt=old?.performedAt??DateTime.now();
@@ -48,26 +49,40 @@ class _ExamResultsPageState extends State<ExamResultsPage> {
     final formKey=GlobalKey<FormState>();
 
     Future<void> addAnalyte(StateSetter setD,[ExamAnalyteResult? existing]) async {
-      final name=TextEditingController(text:existing?.name??'');
-      final value=TextEditingController(text:existing?.value??'');
-      final unit=TextEditingController(text:existing?.unit??'');
-      final reference=TextEditingController(text:existing?.referenceRange??'');
+      var nameText=existing?.name??'';
+      var valueText=existing?.value??'';
+      var unitText=existing?.unit??'';
+      var referenceText=existing?.referenceRange??'';
+      final analyteFormKey=GlobalKey<FormState>();
       final valid=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
         title:Text(existing==null?'Adicionar resultado':'Editar resultado'),
-        content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-          TextField(controller:name,decoration:const InputDecoration(labelText:'Exame / marcador'),autofocus:true),
-          TextField(controller:value,decoration:const InputDecoration(labelText:'Resultado / valor')),
-          TextField(controller:unit,decoration:const InputDecoration(labelText:'Unidade (ex.: mg/dL, %, U/L)')),
-          TextField(controller:reference,decoration:const InputDecoration(labelText:'Referência do laboratório (opcional)')),
-        ])),
-        actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancelar')),FilledButton(onPressed:()=>Navigator.pop(ctx,name.text.trim().isNotEmpty&&value.text.trim().isNotEmpty),child:const Text('Salvar'))],
+        content:Form(key:analyteFormKey,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+          TextFormField(initialValue:nameText,decoration:const InputDecoration(labelText:'Exame / marcador'),autofocus:true,onChanged:(v)=>nameText=v,onSaved:(v)=>nameText=v??''),
+          TextFormField(initialValue:valueText,decoration:const InputDecoration(labelText:'Resultado / valor'),onChanged:(v)=>valueText=v,onSaved:(v)=>valueText=v??''),
+          TextFormField(initialValue:unitText,decoration:const InputDecoration(labelText:'Unidade (ex.: mg/dL, %, U/L)'),onChanged:(v)=>unitText=v,onSaved:(v)=>unitText=v??''),
+          TextFormField(initialValue:referenceText,decoration:const InputDecoration(labelText:'Referência do laboratório (opcional)'),onChanged:(v)=>referenceText=v,onSaved:(v)=>referenceText=v??''),
+        ]))),
+        actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancelar')),FilledButton(onPressed:(){analyteFormKey.currentState!.save();Navigator.pop(ctx,nameText.trim().isNotEmpty&&valueText.trim().isNotEmpty);},child:const Text('Salvar'))],
       ));
-      if(valid==true){
-        final item=ExamAnalyteResult(id:existing?.id??'manual_${DateTime.now().microsecondsSinceEpoch}',name:name.text.trim(),value:value.text.trim(),unit:unit.text.trim(),referenceRange:reference.text.trim());
-        setD((){if(existing==null){analytes.add(item);}else{final i=analytes.indexWhere((e)=>e.id==existing.id);if(i>=0)analytes[i]=item;}});
+      final item = valid == true
+          ? ExamAnalyteResult(
+              id: existing?.id ?? 'manual_${DateTime.now().microsecondsSinceEpoch}',
+              name: nameText.trim(),
+              value: valueText.trim(),
+              unit: unitText.trim(),
+              referenceRange: referenceText.trim(),
+            )
+          : null;
+      if (item != null) {
+        setD(() {
+          if (existing == null) {
+            analytes.add(item);
+          } else {
+            final i = analytes.indexWhere((e) => e.id == existing.id);
+            if (i >= 0) analytes[i] = item;
+          }
+        });
       }
-      await Future<void>.delayed(const Duration(milliseconds: 250));
-      name.dispose();value.dispose();unit.dispose();reference.dispose();
     }
 
     final saved=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setD)=>AlertDialog(
@@ -75,8 +90,8 @@ class _ExamResultsPageState extends State<ExamResultsPage> {
       content:SizedBox(width:MediaQuery.of(ctx).size.width < 520 ? MediaQuery.of(ctx).size.width * 0.85 : 480,child:Form(key:formKey,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
         DropdownButtonFormField<String>(value:category,isExpanded:true,decoration:const InputDecoration(labelText:'Categoria'),items:ExamCatalog.categories.map((v)=>DropdownMenuItem(value:v,child:Text(v,overflow:TextOverflow.ellipsis))).toList(),onChanged:(v)=>setD((){category=v??category;exam=ExamCatalog.examsIn(category).first;})),
         DropdownButtonFormField<String>(value:exam,decoration:const InputDecoration(labelText:'Tipo de exame'),isExpanded:true,items:ExamCatalog.examsIn(category).map((v)=>DropdownMenuItem(value:v,child:Text(v,overflow:TextOverflow.ellipsis))).toList(),onChanged:(v)=>setD(()=>exam=v??exam)),
-        TextFormField(controller:complaint,decoration:const InputDecoration(labelText:'Queixa / motivo do exame'),validator:(v)=>v==null||v.trim().isEmpty?'Informe o motivo ou queixa':null),
-        TextFormField(controller:specialty,decoration:const InputDecoration(labelText:'Especialidade que solicitou o exame'),validator:(v)=>v==null||v.trim().isEmpty?'Informe a especialidade':null),
+        TextFormField(initialValue:complaintText,decoration:const InputDecoration(labelText:'Queixa / motivo do exame'),onChanged:(v){complaintText=v;},onSaved:(v){complaintText=v??'';},validator:(v)=>v==null||v.trim().isEmpty?'Informe o motivo ou queixa':null),
+        TextFormField(initialValue:specialtyText,decoration:const InputDecoration(labelText:'Especialidade que solicitou o exame'),onChanged:(v){specialtyText=v;},onSaved:(v){specialtyText=v??'';},validator:(v)=>v==null||v.trim().isEmpty?'Informe a especialidade':null),
         ListTile(contentPadding:EdgeInsets.zero,title:const Text('Data e hora de realização'),subtitle:Text(_dateTime(performedAt)),trailing:const Icon(Icons.edit_calendar),onTap:() async {final d=await showDatePicker(context:ctx,initialDate:performedAt,firstDate:DateTime(1950),lastDate:DateTime(2100));if(d==null)return;final t=await showTimePicker(context:ctx,initialTime:TimeOfDay.fromDateTime(performedAt));if(t!=null)setD(()=>performedAt=DateTime(d.year,d.month,d.day,t.hour,t.minute));}),
         const Divider(),
         Align(alignment:Alignment.centerLeft,child:Text('Laudo em PDF',style:Theme.of(ctx).textTheme.titleSmall)),
@@ -86,30 +101,55 @@ class _ExamResultsPageState extends State<ExamResultsPage> {
             final imported=await pdfService.pickAndImport();
             if(imported!=null){
               setD((){pdfPath=imported.path;pdfFileName=imported.fileName;extractedText=imported.extractedText;analytes=ExamResultParser.parse(extractedText);});
-              if(extractedText.trim().isEmpty && mounted){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('PDF anexado. Não foi possível extrair texto; pode ser um documento digitalizado. Adicione os resultados manualmente.')));}
+              if(extractedText.trim().isEmpty && mounted){
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('PDF anexado. Não foi possível extrair texto; confira se o documento está digitalizado e cadastre os resultados manualmente.')));
+              } else if(imported.usedOcr && mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Texto reconhecido por OCR. Confira os marcadores e valores com o laudo original antes de salvar.')));
+              }
             }
           } catch(e) {if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Falha ao importar PDF: $e')));}
           finally {setD(()=>importing=false);}
         },icon:importing?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.picture_as_pdf),label:Text(importing?'Lendo PDF...':pdfFileName.isEmpty?'Selecionar arquivo PDF':'Trocar PDF')),
         if(pdfFileName.isNotEmpty) Align(alignment:Alignment.centerLeft,child:Text('Anexado: $pdfFileName',style:const TextStyle(fontSize:12,color:Colors.teal))),
         const SizedBox(height:8),
-        Row(children:[Expanded(child:Text('Resultados identificados / cadastrados (${analytes.length})',style:Theme.of(ctx).textTheme.titleSmall)),IconButton(onPressed:()=>addAnalyte(setD),icon:const Icon(Icons.add_circle_outline),tooltip:'Adicionar marcador')]),
+        Row(children:[Expanded(child:Text('Resultados identificados / cadastrados (${analytes.length}) — confira cada item',style:Theme.of(ctx).textTheme.titleSmall)),IconButton(onPressed:()=>addAnalyte(setD),icon:const Icon(Icons.add_circle_outline),tooltip:'Adicionar marcador')]),
         if(analytes.isEmpty) const Align(alignment:Alignment.centerLeft,child:Text('Nenhum marcador identificado. Você pode inserir os resultados manualmente.',style:TextStyle(fontSize:12,color:Colors.blueGrey))),
         ...analytes.map((a)=>ListTile(dense:true,contentPadding:EdgeInsets.zero,title:Text(a.name),subtitle:Text('${a.value} ${a.unit}${a.referenceRange.isEmpty?'':' • Referência: ${a.referenceRange}'}'),trailing:PopupMenuButton<String>(onSelected:(v){if(v=='edit')addAnalyte(setD,a);if(v=='delete')setD(()=>analytes.removeWhere((e)=>e.id==a.id));},itemBuilder:(_)=>const [PopupMenuItem(value:'edit',child:Text('Editar')),PopupMenuItem(value:'delete',child:Text('Remover'))]))),
         if(pdfFileName.isNotEmpty && extractedText.isNotEmpty) Align(alignment:Alignment.centerLeft,child:TextButton.icon(onPressed:()=>_showExtractedText(pdfFileName,extractedText),icon:const Icon(Icons.article_outlined),label:const Text('Ler texto extraído do PDF'))),
         const SizedBox(height:8),
-        const Text('A extração automática reconhece texto embutido no PDF e alguns marcadores laboratoriais. Confira todos os valores com o laudo original. PDFs digitalizados como imagem podem exigir OCR externo ou digitação manual.',style:TextStyle(fontSize:11,color:Colors.blueGrey)),
+        const Text('Revise todos os nomes, valores e unidades antes de salvar. Você pode editar, remover ou adicionar marcadores manualmente. A extração automática pode confundir exames com nomes semelhantes. Confira todos os valores com o laudo original. PDFs digitalizados como imagem podem exigir OCR externo ou digitação manual.',style:TextStyle(fontSize:11,color:Colors.blueGrey)),
       ])))),
-      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancelar')),FilledButton(onPressed:(){if(formKey.currentState!.validate())Navigator.pop(ctx,true);},child:const Text('Salvar registro'))],
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancelar')),FilledButton(onPressed:(){final valid=formKey.currentState!.validate();if(valid){formKey.currentState!.save();Navigator.pop(ctx,true);}},child:const Text('Salvar registro'))],
     )));
-    if(saved==true){
-      final item=ExamResultRecord(id:old?.id??'exam_${DateTime.now().microsecondsSinceEpoch}',examType:exam,performedAt:performedAt,specialty:specialty.text.trim(),complaint:complaint.text.trim(),pdfPath:pdfPath,pdfFileName:pdfFileName,extractedText:extractedText,results:analytes);
-      if(old==null){records.add(item);}else{final i=records.indexWhere((r)=>r.id==old.id);if(i>=0)records[i]=item;if(old.pdfPath.isNotEmpty&&old.pdfPath!=pdfPath)await pdfService.delete(old.pdfPath);}
+    final item = saved == true
+        ? ExamResultRecord(
+            id: old?.id ?? 'exam_${DateTime.now().microsecondsSinceEpoch}',
+            examType: exam,
+            performedAt: performedAt,
+            specialty: specialtyText.trim(),
+            complaint: complaintText.trim(),
+            pdfPath: pdfPath,
+            pdfFileName: pdfFileName,
+            extractedText: extractedText,
+            results: analytes,
+          )
+        : null;
+
+
+    if (item != null) {
+      if (old == null) {
+        records.add(item);
+      } else {
+        final i = records.indexWhere((r) => r.id == old.id);
+        if (i >= 0) records[i] = item;
+        if (old.pdfPath.isNotEmpty && old.pdfPath != pdfPath) {
+          await pdfService.delete(old.pdfPath);
+        }
+      }
       await _save();
-    } else if(pdfPath.isNotEmpty && pdfPath!=old?.pdfPath) {await pdfService.delete(pdfPath);}
-    // Keep dialog controllers alive until the reverse route transition has removed its fields.
-    await Future<void>.delayed(const Duration(milliseconds: 250));
-    complaint.dispose();specialty.dispose();
+    } else if (pdfPath.isNotEmpty && pdfPath != old?.pdfPath) {
+      await pdfService.delete(pdfPath);
+    }
   }
 
   Future<void> _showExtractedText(String fileName,String text) async {
@@ -172,11 +212,14 @@ class _ExamResultsPageState extends State<ExamResultsPage> {
     final mixedUnits=points.map((p)=>p.unit).toSet().length>1;
     return Scaffold(
       appBar:AppBar(title:const Text('Resultados de exames'),actions:[IconButton(onPressed:_chooseDateRange,icon:const Icon(Icons.date_range),tooltip:'Filtrar por período')]),
-      body:loading?const Center(child:CircularProgressIndicator()):ListView(padding:const EdgeInsets.all(16),children:[
+      body:loading?const Center(child:CircularProgressIndicator()):ListView(controller:historyScrollController,padding:const EdgeInsets.all(16),children:[
         const Text('Histórico de exames e resultados ao longo dos anos. Anexe o laudo em PDF para guardar o documento e tentar identificar os resultados automaticamente.',style:TextStyle(color:Colors.blueGrey)),
         const SizedBox(height:12),
         Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Text('Evolução dos resultados',style:Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height:6),
+          Wrap(spacing:12,runSpacing:4,children:[_ChartLegend(color:Colors.blue,label:'Menores'),_ChartLegend(color:Colors.amber,label:'Intermediários'),_ChartLegend(color:Colors.deepOrange,label:'Maiores')]),
+          const Text('As cores comparam apenas os valores deste marcador no histórico; não indicam, por si só, normalidade ou risco clínico.',style:TextStyle(fontSize:10,color:Colors.blueGrey)),
           const SizedBox(height:4),
           const Text('Eixo X: data da coleta (dia/mês/ano) • Eixo Y: resultado numérico do marcador selecionado.',style:TextStyle(fontSize:11,color:Colors.blueGrey)),
           const SizedBox(height:8),
@@ -235,6 +278,13 @@ class _ExamResultsPageState extends State<ExamResultsPage> {
   }
 }
 
+class _ChartLegend extends StatelessWidget {
+  final Color color;
+  final String label;
+  const _ChartLegend({required this.color,required this.label});
+  @override Widget build(BuildContext context)=>Row(mainAxisSize:MainAxisSize.min,children:[Container(width:10,height:10,decoration:BoxDecoration(color:color,borderRadius:BorderRadius.circular(2))),const SizedBox(width:4),Text(label,style:const TextStyle(fontSize:11))]);
+}
+
 class _ChartPoint {
   final String label;
   final double value;
@@ -242,6 +292,15 @@ class _ChartPoint {
   const _ChartPoint(this.label,this.value,this.unit);
 }
 class _ExamBarPainter extends CustomPainter {
+  Color _barColor(double value) {
+    final sorted=points.map((p)=>p.value).toList()..sort();
+    if(sorted.length<2 || sorted.first==sorted.last) return Colors.amber;
+    final rank=sorted.indexOf(value);
+    final percentile=rank/(sorted.length-1);
+    if(percentile<=0.33) return Colors.blue;
+    if(percentile>=0.67) return Colors.deepOrange;
+    return Colors.amber;
+  }
   final List<_ChartPoint> points;
   final ColorScheme scheme;
   _ExamBarPainter(this.points,this.scheme);
@@ -268,14 +327,17 @@ class _ExamBarPainter extends CustomPainter {
       final height=(p.value.abs()/scale)*(chart.height-18);
       final x=chart.left+slot*i+(slot-barWidth)/2;
       final rect=Rect.fromLTWH(x,chart.bottom-height,barWidth,height);
-      canvas.drawRRect(RRect.fromRectAndRadius(rect,const Radius.circular(4)),Paint()..color=scheme.primary);
+      canvas.drawRRect(RRect.fromRectAndRadius(rect,const Radius.circular(4)),Paint()..color=_barColor(p.value));
       final valuePainter=TextPainter(text:TextSpan(text:p.value.toStringAsFixed(1),style:textStyle),textDirection:TextDirection.ltr,maxLines:1)..layout(maxWidth:slot+12);
       valuePainter.paint(canvas,Offset(x+(barWidth-valuePainter.width)/2,(chart.bottom-height-16).clamp(0.0,chart.bottom)));
       final label=p.label;
-      final labelPainter=TextPainter(text:TextSpan(text:label,style:textStyle),textDirection:TextDirection.ltr,maxLines:1)..layout(maxWidth:slot+4);
+      final labelStyle=TextStyle(color:scheme.onSurface,fontSize:9,fontWeight:FontWeight.w600,backgroundColor:scheme.surface);
+      final labelPainter=TextPainter(text:TextSpan(text:label,style:labelStyle),textDirection:TextDirection.ltr,maxLines:1)..layout(maxWidth:slot+4);
       canvas.save();
       canvas.translate(chart.left+slot*i+(slot-labelPainter.width)/2,chart.bottom+7);
       canvas.rotate(-0.55);
+      final labelRect=Rect.fromLTWH(-2,-1,labelPainter.width+4,labelPainter.height+2);
+      canvas.drawRRect(RRect.fromRectAndRadius(labelRect,const Radius.circular(3)),Paint()..color=scheme.surface.withOpacity(0.94));
       labelPainter.paint(canvas,Offset.zero);
       canvas.restore();
     }
