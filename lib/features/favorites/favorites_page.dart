@@ -168,7 +168,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
                       ),
                     ],
                   ),
-                )
+                ),
               if (doctorFavorites.isNotEmpty) ...[
                 Text('Médicos e especialidades', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
                 const SizedBox(height: 8),
