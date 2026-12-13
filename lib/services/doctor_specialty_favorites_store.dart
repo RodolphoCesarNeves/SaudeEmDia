@@ -28,8 +28,14 @@ class DoctorSpecialtyFavoritesStore {
     try {
       final decoded = jsonDecode(raw);
       if (decoded is! List) return [];
-      return decoded.whereType<Map>().map((item) =>
-        DoctorSpecialtyFavorite.fromJson(Map<String, dynamic>.from(item))).toList();
+      // Remove registros duplicados de backups antigos usando a identidade médico + especialidade.
+      final unique = <String, DoctorSpecialtyFavorite>{};
+      for (final item in decoded.whereType<Map>()) {
+        final favorite = DoctorSpecialtyFavorite.fromJson(Map<String, dynamic>.from(item));
+        if (favorite.doctor.trim().isEmpty || favorite.specialty.trim().isEmpty) continue;
+        unique[idFor(favorite)] = favorite;
+      }
+      return unique.values.toList();
     } catch (_) { return []; }
   }
 
@@ -38,15 +44,21 @@ class DoctorSpecialtyFavoritesStore {
     return (await load()).any((item) => idFor(item) == id);
   }
 
-  Future<bool> toggle(DoctorSpecialtyFavorite favorite) async {
+  /// Adiciona o favorito de forma idempotente: repetir a ação nunca cria cópias.
+  /// Se já existir, preserva o registro e atualiza somente a clínica quando informada.
+  Future<bool> addIfAbsent(DoctorSpecialtyFavorite favorite) async {
     final favorites = await load();
     final id = idFor(favorite);
-    final exists = favorites.any((item) => idFor(item) == id);
-    if (exists) { favorites.removeWhere((item) => idFor(item) == id); }
-    else { favorites.add(favorite); }
+    final index = favorites.indexWhere((item) => idFor(item) == id);
+    final added = index < 0;
+    if (added) {
+      favorites.add(favorite);
+    } else if (favorite.clinic.trim().isNotEmpty) {
+      favorites[index] = favorite;
+    }
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(storageKey, jsonEncode(favorites.map((item) => item.toJson()).toList()));
-    return !exists;
+    return added;
   }
 
   Future<void> remove(DoctorSpecialtyFavorite favorite) async {
