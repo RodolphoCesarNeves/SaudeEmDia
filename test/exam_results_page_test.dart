@@ -50,6 +50,7 @@ void main() {
     await tester.enterText(complaintField, 'Check-up anual');
     await tester.enterText(specialtyFormField, 'Clínica Médica');
     await tester.tap(find.text('Salvar registro'));
+    await tester.pump(const Duration(milliseconds: 350));
     await tester.pumpAndSettle();
 
     expect(find.text('Hemograma completo'), findsAtLeastNWidgets(1));
@@ -143,6 +144,7 @@ void main() {
     expect(find.textContaining('520 pg/mL'), findsOneWidget);
 
     await tester.tap(find.text('Salvar registro'));
+    await tester.pump(const Duration(milliseconds: 350));
     await tester.pumpAndSettle();
     expect(find.textContaining('Vitamina B12'), findsOneWidget);
     expect(find.textContaining('520 pg/mL'), findsOneWidget);
