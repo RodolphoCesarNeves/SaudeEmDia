@@ -66,7 +66,7 @@ class _ExamResultsPageState extends State<ExamResultsPage> {
         final item=ExamAnalyteResult(id:existing?.id??'manual_${DateTime.now().microsecondsSinceEpoch}',name:name.text.trim(),value:value.text.trim(),unit:unit.text.trim(),referenceRange:reference.text.trim());
         setD((){if(existing==null){analytes.add(item);}else{final i=analytes.indexWhere((e)=>e.id==existing.id);if(i>=0)analytes[i]=item;}});
       }
-      await Future<void>.delayed(const Duration(milliseconds: 250));
+      await Future<void>.delayed(const Duration(milliseconds: 500));
       name.dispose();value.dispose();unit.dispose();reference.dispose();
     }
 
