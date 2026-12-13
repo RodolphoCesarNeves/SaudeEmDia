@@ -59,7 +59,7 @@ void main() {
 
   testWidgets('favorites screen lists doctor and specialty and can remove it', (tester) async {
     final store = DoctorSpecialtyFavoritesStore();
-    await store.toggle(const DoctorSpecialtyFavorite(
+    await store.addIfAbsent(const DoctorSpecialtyFavorite(
       doctor: 'Dr. Paulo Lima',
       specialty: 'Dermatologia',
       clinic: 'Clínica Sul',
@@ -76,16 +76,27 @@ void main() {
     expect(find.text('Dr. Paulo Lima'), findsNothing);
   });
 
-  test('favorite identity is the combination of doctor and specialty', () async {
+  test('repeating the same doctor and specialty never creates duplicates', () async {
     final store = DoctorSpecialtyFavoritesStore();
-    const cardio = DoctorSpecialtyFavorite(doctor: 'Dra. Ana', specialty: 'Cardiologia');
+    const cardio = DoctorSpecialtyFavorite(doctor: 'Dra. Ana', specialty: 'Cardiologia', clinic: 'Clínica A');
+    const samePairDifferentCase = DoctorSpecialtyFavorite(doctor: ' dra. ana ', specialty: 'CARDIOLOGIA', clinic: 'Clínica B');
     const dermato = DoctorSpecialtyFavorite(doctor: 'Dra. Ana', specialty: 'Dermatologia');
 
-    expect(await store.toggle(cardio), isTrue);
-    expect(await store.toggle(dermato), isTrue);
-    expect(await store.toggle(cardio), isFalse);
+    expect(await store.addIfAbsent(cardio), isTrue);
+    expect(await store.addIfAbsent(samePairDifferentCase), isFalse);
+    expect(await store.addIfAbsent(dermato), isTrue);
     final saved = await store.load();
+    expect(saved, hasLength(2));
+    expect(saved.where((item) => store.idFor(item) == store.idFor(cardio)), hasLength(1));
+  });
+
+  test('load normalizes duplicate legacy favorite records', () async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(DoctorSpecialtyFavoritesStore.storageKey, jsonEncode([
+      {'doctor': 'Dr. João', 'specialty': 'Ortopedia', 'clinic': 'Clínica 1'},
+      {'doctor': ' dr. joão ', 'specialty': 'ORTOPEDIA', 'clinic': 'Clínica 2'},
+    ]));
+    final saved = await DoctorSpecialtyFavoritesStore().load();
     expect(saved, hasLength(1));
-    expect(saved.single.specialty, 'Dermatologia');
   });
 }
