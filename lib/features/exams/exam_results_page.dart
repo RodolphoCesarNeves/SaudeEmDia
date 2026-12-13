@@ -19,6 +19,7 @@ class _ExamResultsPageState extends State<ExamResultsPage> {
   final pdfService=ExamPdfService();
   final search=TextEditingController();
   final specialtyFilter=TextEditingController();
+  final historyScrollController=ScrollController();
   List<ExamResultRecord> records=[];
   bool loading=true;
   int selectedYear=DateTime.now().year;
@@ -28,9 +29,9 @@ class _ExamResultsPageState extends State<ExamResultsPage> {
   String chartAnalyte='';
 
   @override void initState(){super.initState();_load();}
-  @override void dispose(){search.dispose();specialtyFilter.dispose();super.dispose();}
+  @override void dispose(){search.dispose();specialtyFilter.dispose();historyScrollController.dispose();super.dispose();}
   Future<void> _load() async {final data=await repository.load();if(!mounted)return;setState((){records=data;loading=false;});}
-  Future<void> _save() async {records.sort((a,b)=>b.performedAt.compareTo(a.performedAt));await repository.save(records);debugPrint('EXAM_HISTORY saved count=${records.length} complaints=${records.map((r)=>r.complaint).join('|')}');if(mounted)setState((){});}
+  Future<void> _save() async {records.sort((a,b)=>b.performedAt.compareTo(a.performedAt));await repository.save(records);if(!mounted)return;setState((){});WidgetsBinding.instance.addPostFrameCallback((_){if(!mounted||!historyScrollController.hasClients)return;historyScrollController.jumpTo(historyScrollController.position.maxScrollExtent);});}
   String _date(DateTime d)=>'${d.day.toString().padLeft(2,'0')}/${d.month.toString().padLeft(2,'0')}/${d.year}';
   String _dateTime(DateTime d)=>'${_date(d)} às ${d.hour.toString().padLeft(2,'0')}:${d.minute.toString().padLeft(2,'0')}';
 
@@ -63,7 +64,6 @@ class _ExamResultsPageState extends State<ExamResultsPage> {
         ]))),
         actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancelar')),FilledButton(onPressed:(){analyteFormKey.currentState!.save();Navigator.pop(ctx,nameText.trim().isNotEmpty&&valueText.trim().isNotEmpty);},child:const Text('Salvar'))],
       ));
-      debugPrint('ANALYTE_FORM dialog valid=$valid name=$nameText value=$valueText unit=$unitText');
       final item = valid == true
           ? ExamAnalyteResult(
               id: existing?.id ?? 'manual_${DateTime.now().microsecondsSinceEpoch}',
@@ -75,14 +75,12 @@ class _ExamResultsPageState extends State<ExamResultsPage> {
           : null;
       if (item != null) {
         setD(() {
-          debugPrint('ANALYTE_FORM before update existing=${existing?.id} analytes=${analytes.map((e)=>'${e.name}:${e.value}').join('|')} new=${item.name}:${item.value}');
           if (existing == null) {
             analytes.add(item);
           } else {
             final i = analytes.indexWhere((e) => e.id == existing.id);
             if (i >= 0) analytes[i] = item;
           }
-          debugPrint('ANALYTE_FORM after update analytes=${analytes.map((e)=>'${e.name}:${e.value}').join('|')}');
         });
       }
     }
@@ -92,8 +90,8 @@ class _ExamResultsPageState extends State<ExamResultsPage> {
       content:SizedBox(width:MediaQuery.of(ctx).size.width < 520 ? MediaQuery.of(ctx).size.width * 0.85 : 480,child:Form(key:formKey,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
         DropdownButtonFormField<String>(value:category,isExpanded:true,decoration:const InputDecoration(labelText:'Categoria'),items:ExamCatalog.categories.map((v)=>DropdownMenuItem(value:v,child:Text(v,overflow:TextOverflow.ellipsis))).toList(),onChanged:(v)=>setD((){category=v??category;exam=ExamCatalog.examsIn(category).first;})),
         DropdownButtonFormField<String>(value:exam,decoration:const InputDecoration(labelText:'Tipo de exame'),isExpanded:true,items:ExamCatalog.examsIn(category).map((v)=>DropdownMenuItem(value:v,child:Text(v,overflow:TextOverflow.ellipsis))).toList(),onChanged:(v)=>setD(()=>exam=v??exam)),
-        TextFormField(initialValue:complaintText,decoration:const InputDecoration(labelText:'Queixa / motivo do exame'),onChanged:(v){complaintText=v;debugPrint('EXAM_FORM complaint changed: $v');},onSaved:(v){complaintText=v??'';debugPrint('EXAM_FORM complaint saved: $complaintText');},validator:(v){debugPrint('EXAM_FORM complaint validate: $v');return v==null||v.trim().isEmpty?'Informe o motivo ou queixa':null;}),
-        TextFormField(initialValue:specialtyText,decoration:const InputDecoration(labelText:'Especialidade que solicitou o exame'),onChanged:(v){specialtyText=v;debugPrint('EXAM_FORM specialty changed: $v');},onSaved:(v){specialtyText=v??'';debugPrint('EXAM_FORM specialty saved: $specialtyText');},validator:(v){debugPrint('EXAM_FORM specialty validate: $v');return v==null||v.trim().isEmpty?'Informe a especialidade':null;}),
+        TextFormField(initialValue:complaintText,decoration:const InputDecoration(labelText:'Queixa / motivo do exame'),onChanged:(v){complaintText=v;},onSaved:(v){complaintText=v??'';},validator:(v)=>v==null||v.trim().isEmpty?'Informe o motivo ou queixa':null),
+        TextFormField(initialValue:specialtyText,decoration:const InputDecoration(labelText:'Especialidade que solicitou o exame'),onChanged:(v){specialtyText=v;},onSaved:(v){specialtyText=v??'';},validator:(v)=>v==null||v.trim().isEmpty?'Informe a especialidade':null),
         ListTile(contentPadding:EdgeInsets.zero,title:const Text('Data e hora de realização'),subtitle:Text(_dateTime(performedAt)),trailing:const Icon(Icons.edit_calendar),onTap:() async {final d=await showDatePicker(context:ctx,initialDate:performedAt,firstDate:DateTime(1950),lastDate:DateTime(2100));if(d==null)return;final t=await showTimePicker(context:ctx,initialTime:TimeOfDay.fromDateTime(performedAt));if(t!=null)setD(()=>performedAt=DateTime(d.year,d.month,d.day,t.hour,t.minute));}),
         const Divider(),
         Align(alignment:Alignment.centerLeft,child:Text('Laudo em PDF',style:Theme.of(ctx).textTheme.titleSmall)),
@@ -121,7 +119,7 @@ class _ExamResultsPageState extends State<ExamResultsPage> {
         const SizedBox(height:8),
         const Text('Revise todos os nomes, valores e unidades antes de salvar. Você pode editar, remover ou adicionar marcadores manualmente. A extração automática pode confundir exames com nomes semelhantes. Confira todos os valores com o laudo original. PDFs digitalizados como imagem podem exigir OCR externo ou digitação manual.',style:TextStyle(fontSize:11,color:Colors.blueGrey)),
       ])))),
-      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancelar')),FilledButton(onPressed:(){debugPrint('EXAM_FORM submit local complaint=$complaintText specialty=$specialtyText');final valid=formKey.currentState!.validate();debugPrint('EXAM_FORM validation=$valid');if(valid){formKey.currentState!.save();debugPrint('EXAM_FORM submit saved complaint=$complaintText specialty=$specialtyText');Navigator.pop(ctx,true);}},child:const Text('Salvar registro'))],
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancelar')),FilledButton(onPressed:(){final valid=formKey.currentState!.validate();if(valid){formKey.currentState!.save();Navigator.pop(ctx,true);}},child:const Text('Salvar registro'))],
     )));
     final item = saved == true
         ? ExamResultRecord(
@@ -139,7 +137,6 @@ class _ExamResultsPageState extends State<ExamResultsPage> {
 
 
     if (item != null) {
-      debugPrint('EXAM_FORM persist complaint=${item.complaint} specialty=${item.specialty}');
       if (old == null) {
         records.add(item);
       } else {
@@ -205,7 +202,6 @@ class _ExamResultsPageState extends State<ExamResultsPage> {
       final matchesSpecialty=spec.isEmpty||r.specialty.toLowerCase().contains(spec);
       return matchesYear&&matchesType&&matchesRange&&matchesText&&matchesSpecialty;
     }).toList()..sort((a,b)=>b.performedAt.compareTo(a.performedAt));
-    debugPrint('EXAM_HISTORY build year=$selectedYear records=${records.length} filtered=${filtered.map((r)=>'${r.complaint}:${r.performedAt.year}').join('|')}');
     final chartTypes=records.map((r)=>r.examType).toSet().toList()..sort();
     final selectedChartType=chartExam=='Todos'?(examFilter!='Todos'?examFilter:(chartTypes.isEmpty?'':chartTypes.first)):chartExam;
     final chartRecords=records.where((r)=>r.examType==selectedChartType).toList()..sort((a,b)=>a.performedAt.compareTo(b.performedAt));
@@ -216,7 +212,7 @@ class _ExamResultsPageState extends State<ExamResultsPage> {
     final mixedUnits=points.map((p)=>p.unit).toSet().length>1;
     return Scaffold(
       appBar:AppBar(title:const Text('Resultados de exames'),actions:[IconButton(onPressed:_chooseDateRange,icon:const Icon(Icons.date_range),tooltip:'Filtrar por período')]),
-      body:loading?const Center(child:CircularProgressIndicator()):ListView(padding:const EdgeInsets.all(16),children:[
+      body:loading?const Center(child:CircularProgressIndicator()):ListView(controller:historyScrollController,padding:const EdgeInsets.all(16),children:[
         const Text('Histórico de exames e resultados ao longo dos anos. Anexe o laudo em PDF para guardar o documento e tentar identificar os resultados automaticamente.',style:TextStyle(color:Colors.blueGrey)),
         const SizedBox(height:12),
         Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
