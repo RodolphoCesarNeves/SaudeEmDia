@@ -270,8 +270,10 @@ class _AgendaPageState extends State<AgendaPage> {
     }
     final favorite = DoctorSpecialtyFavorite(doctor: e.doctor.trim(), specialty: e.specialty.trim(), clinic: e.place.trim());
     final id = favoriteStore.idFor(favorite);
-    // Consulta o armazenamento para refletir remoções feitas na tela Favoritos.
-    final isFavorite = await favoriteStore.contains(favorite);
+    // A estrela exibida é a fonte da intenção do toque. Se a remoção foi
+    // feita na outra tela, o estado visual pode estar desatualizado; remover
+    // novamente é seguro/idempotente e não volta a favoritar por engano.
+    final isFavorite = favoriteIds.contains(id);
     if (isFavorite) {
       await favoriteStore.remove(favorite);
     } else {
