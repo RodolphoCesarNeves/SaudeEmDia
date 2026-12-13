@@ -189,7 +189,7 @@ class BackupService {
       throw const FormatException('Histórico de exames inválido no backup.');
     }
 
-    if (exams is List && attachments.isNotEmpty) {
+    if (exams is List) {
       final documents = await getApplicationDocumentsDirectory();
       final pdfDirectory = Directory('${documents.path}/saude_em_dia/laudos');
       await pdfDirectory.create(recursive: true);
@@ -197,23 +197,34 @@ class BackupService {
         if (item is! Map) continue;
         final record = Map<String, dynamic>.from(item);
         final id = (record['id'] ?? '').toString();
-        // Na mesclagem, o exame que já existe no aparelho mantém também
-        // seu PDF local. O anexo do backup pode pertencer a outra versão
-        // do mesmo ID e não deve sobrescrever silenciosamente o arquivo.
+        if (id.isEmpty) {
+          item['pdfPath'] = '';
+          continue;
+        }
+        // Na mesclagem, exames locais mantêm seu arquivo físico e caminho.
         if (merge && currentExamIds.contains(id)) continue;
         final attachment = attachments[id];
         if (attachment is! Map) {
-          if (!(merge && currentExamIds.contains(id))) item['pdfPath'] = '';
+          // O caminho do celular que exportou não existe no aparelho atual.
+          // Preservamos o resultado e removemos somente a referência ao PDF.
+          item['pdfPath'] = '';
           continue;
         }
         final data = Map<String, dynamic>.from(attachment);
         final encoded = data['contentBase64'];
-        if (encoded is! String) throw FormatException('Laudo inválido para o exame $id.');
-        final bytes = base64Decode(encoded);
-        final safeId = id.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
-        final file = File('${pdfDirectory.path}/$safeId.pdf');
-        await file.writeAsBytes(bytes, flush: true);
-        item['pdfPath'] = file.path;
+        if (encoded is! String || encoded.isEmpty) {
+          item['pdfPath'] = '';
+          continue;
+        }
+        try {
+          final bytes = base64Decode(encoded);
+          final safeId = id.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
+          final file = File('${pdfDirectory.path}/$safeId.pdf');
+          await file.writeAsBytes(bytes, flush: true);
+          item['pdfPath'] = file.path;
+        } on FormatException {
+          item['pdfPath'] = '';
+        }
       }
       values[_examResultsKey] = jsonEncode(exams);
     }
