@@ -130,7 +130,7 @@ void main() {
     await tester.tap(find.text('Salvar').last);
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Vitamina B12'), findsOneWidget);
+    expect(find.text('Vitamina B12'), findsOneWidget);
     expect(find.textContaining('519 pg/mL'), findsOneWidget);
 
     await tester.tap(find.byType(PopupMenuButton<String>).last);
@@ -146,7 +146,7 @@ void main() {
     await tester.tap(find.text('Salvar registro'));
     await tester.pump(const Duration(milliseconds: 350));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Vitamina B12'), findsOneWidget);
+    expect(find.text('Vitamina B12'), findsOneWidget);
     expect(find.textContaining('520 pg/mL'), findsOneWidget);
   });
 
