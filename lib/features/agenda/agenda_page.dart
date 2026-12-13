@@ -354,8 +354,14 @@ class _AgendaPageState extends State<AgendaPage> {
             children: [
               Icon(Icons.event, color: color, size: 18),
               const SizedBox(width: 6),
-              Text('${e.date.day.toString().padLeft(2, '0')}/${e.date.month.toString().padLeft(2, '0')}/${e.date.year} • ${e.date.hour.toString().padLeft(2, '0')}:${e.date.minute.toString().padLeft(2, '0')}'),
-              const Spacer(),
+              Expanded(
+                child: Text(
+                  '${e.date.day.toString().padLeft(2, '0')}/${e.date.month.toString().padLeft(2, '0')}/${e.date.year} • ${e.date.hour.toString().padLeft(2, '0')}:${e.date.minute.toString().padLeft(2, '0')}',
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: 1,
+                ),
+              ),
+              const SizedBox(width: 8),
               Text(label, style: TextStyle(color: color, fontWeight: FontWeight.bold)),
             ],
           ),
