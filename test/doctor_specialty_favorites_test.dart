@@ -73,6 +73,8 @@ void main() {
       doctor: 'Dr. Paulo Lima',
       specialty: 'Dermatologia',
       clinic: 'Clínica Sul',
+      whatsapp: '11977776666',
+      phone: '1133332222',
     ));
 
     await tester.pumpWidget(const MaterialApp(home: FavoritesPage()));
