@@ -43,7 +43,6 @@ void main() {
     expect(favorites.single.doctor, 'Dra. Ana Souza');
     expect(favorites.single.specialty, 'Cardiologia');
 
-    await tester.tap(find.text('Favoritos'));
   });
 
   testWidgets('favorites screen lists doctor and specialty and can remove it', (tester) async {
