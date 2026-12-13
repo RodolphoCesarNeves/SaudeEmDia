@@ -146,6 +146,41 @@ void main() {
     expect(prefs.getString('appointments_v1'), contains('local-1'));
   });
 
+  test('exporta e sincroniza perfil do usuário, agenda e favoritos de médicos', () async {
+    SharedPreferences.setMockInitialValues({
+      'user_profile_v1': jsonEncode({'name': 'Ana', 'phone': '11999990000'}),
+      'appointments_v1': jsonEncode([
+        {'id': 'appt-local', 'name': 'Consulta local'},
+      ]),
+      'doctor_specialty_favorites_v1': jsonEncode([
+        {'doctor': 'Dr. Local', 'specialty': 'Cardiologia', 'clinic': 'Clínica A', 'whatsapp': '111', 'phone': '222'},
+      ]),
+    });
+    final backup = await BackupService().createBackupJson();
+    final exported = jsonDecode(backup) as Map<String, dynamic>;
+    final exportedPrefs = exported['preferences'] as Map<String, dynamic>;
+    expect(exportedPrefs.containsKey('user_profile_v1'), isTrue);
+    expect(exportedPrefs.containsKey('appointments_v1'), isTrue);
+    expect(exportedPrefs.containsKey('doctor_specialty_favorites_v1'), isTrue);
+
+    SharedPreferences.setMockInitialValues({
+      'appointments_v1': jsonEncode([
+        {'id': 'appt-device', 'name': 'Consulta do aparelho'},
+      ]),
+      'doctor_specialty_favorites_v1': jsonEncode([
+        {'doctor': 'Dr. Outro', 'specialty': 'Pediatria', 'clinic': 'Clínica B'},
+      ]),
+    });
+    await BackupService().restoreBackupJson(backup, merge: true);
+    final prefs = await SharedPreferences.getInstance();
+    final profile = jsonDecode(prefs.getString('user_profile_v1')!) as Map;
+    final appointments = jsonDecode(prefs.getString('appointments_v1')!) as List;
+    final favorites = jsonDecode(prefs.getString('doctor_specialty_favorites_v1')!) as List;
+    expect(profile['name'], 'Ana');
+    expect(appointments.map((e) => e['id']), containsAll(['appt-local', 'appt-device']));
+    expect(favorites.map((e) => e['doctor']), containsAll(['Dr. Local', 'Dr. Outro']));
+  });
+
   test('mesclagem preserva o PDF local quando o exame já existe', () async {
     final temp = await Directory.systemTemp.createTemp('saude-em-dia-test-');
     addTearDown(() async {
