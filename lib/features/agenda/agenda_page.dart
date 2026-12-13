@@ -31,6 +31,8 @@ class _Entry {
     required this.place,
     required this.doctor,
     required this.specialty,
+    this.whatsapp = '',
+    this.phone = '',
     required this.date,
     required this.state,
   });
@@ -42,6 +44,8 @@ class _Entry {
         'place': place,
         'doctor': doctor,
         'specialty': specialty,
+        'whatsapp': whatsapp,
+        'phone': phone,
         'date': date.toIso8601String(),
         'state': state.name,
       };
@@ -53,6 +57,8 @@ class _Entry {
         place: j['place'] ?? '',
         doctor: j['doctor'] ?? '',
         specialty: j['specialty'] ?? '',
+        whatsapp: j['whatsapp'] ?? '',
+        phone: j['phone'] ?? '',
         date: parseAppointmentDate(j['date']),
         state: AppointmentState.values.firstWhere(
           (s) => s.name == j['state'],
@@ -183,13 +189,26 @@ class _AgendaPageState extends State<AgendaPage> {
                   controller: doctor,
                   decoration: const InputDecoration(labelText: 'Médico / profissional'),
                 ),
-                TextField(
-                  controller: specialty,
+                DropdownButtonFormField<String>(
+                  initialValue: medicalSpecialties.contains(specialty) ? specialty : null,
                   decoration: const InputDecoration(labelText: 'Especialidade médica'),
+                  isExpanded: true,
+                  items: medicalSpecialties.map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
+                  onChanged: (v) => setD(() => specialty = v ?? ''),
                 ),
                 TextField(
                   controller: place,
                   decoration: const InputDecoration(labelText: 'Local / laboratório'),
+                ),
+                TextField(
+                  controller: whatsapp,
+                  keyboardType: TextInputType.phone,
+                  decoration: const InputDecoration(labelText: 'WhatsApp (opcional)'),
+                ),
+                TextField(
+                  controller: phone,
+                  keyboardType: TextInputType.phone,
+                  decoration: const InputDecoration(labelText: 'Telefone (opcional)'),
                 ),
                 DropdownButtonFormField<String>(
                   initialValue: type,
@@ -251,7 +270,9 @@ class _AgendaPageState extends State<AgendaPage> {
           type: type,
           place: place.text.trim(),
           doctor: doctor.text.trim(),
-          specialty: specialty.text.trim(),
+          specialty: specialty.trim(),
+          whatsapp: whatsapp.text.trim(),
+          phone: phone.text.trim(),
           date: DateTime(date.year, date.month, date.day, time.hour, time.minute),
           state: AppointmentState.planned,
         ));
@@ -261,7 +282,9 @@ class _AgendaPageState extends State<AgendaPage> {
           ..type = type
           ..place = place.text.trim()
           ..doctor = doctor.text.trim()
-          ..specialty = specialty.text.trim()
+          ..specialty = specialty.trim()
+          ..whatsapp = whatsapp.text.trim()
+          ..phone = phone.text.trim()
           ..date = DateTime(date.year, date.month, date.day, time.hour, time.minute);
       }
       await _save();
@@ -369,6 +392,8 @@ class _AgendaPageState extends State<AgendaPage> {
           ),
           Text('${e.type} • ${e.doctor}', style: const TextStyle(color: Colors.blueGrey)),
           if (e.specialty.isNotEmpty) Text('Especialidade: ${e.specialty}', style: const TextStyle(color: Colors.blueGrey)),
+          if (e.whatsapp.isNotEmpty) Text('WhatsApp: ${e.whatsapp}', style: const TextStyle(color: Colors.blueGrey)),
+          if (e.phone.isNotEmpty) Text('Telefone: ${e.phone}', style: const TextStyle(color: Colors.blueGrey)),
           if (e.whatsapp.isNotEmpty) Text('WhatsApp: ${e.whatsapp}', style: const TextStyle(color: Colors.blueGrey)),
           if (e.phone.isNotEmpty) Text('Telefone: ${e.phone}', style: const TextStyle(color: Colors.blueGrey)),
           Text(e.place, style: const TextStyle(color: Colors.blueGrey)),
