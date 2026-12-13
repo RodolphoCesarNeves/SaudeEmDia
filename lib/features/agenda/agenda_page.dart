@@ -6,6 +6,9 @@ import '../../services/doctor_specialty_favorites_store.dart';
 
 enum AppointmentState { planned, completed, missed }
 
+const medicalSpecialties = <String>['Acupuntura','Alergia e Imunologia','Anestesiologia','Angiologia','Cancerologia','Cardiologia','Cirurgia Cardiovascular','Cirurgia da Mão','Cirurgia do Aparelho Digestivo','Cirurgia Geral','Cirurgia Pediátrica','Cirurgia Plástica','Cirurgia Torácica','Cirurgia Vascular','Clínica Médica','Coloproctologia','Dermatologia','Endocrinologia e Metabologia','Endoscopia','Gastroenterologia','Genética Médica','Geriatria','Ginecologia e Obstetrícia','Hematologia e Hemoterapia','Homeopatia','Infectologia','Mastologia','Medicina de Emergência','Medicina de Família e Comunidade','Medicina Física e Reabilitação','Medicina Intensiva','Medicina Legal e Perícia Médica','Medicina Nuclear','Medicina do Trabalho','Medicina do Tráfego','Medicina Esportiva','Medicina Preventiva e Social','Nefrologia','Neurocirurgia','Neurologia','Nutrologia','Oftalmologia','Oncologia Clínica','Ortopedia e Traumatologia','Otorrinolaringologia','Patologia','Patologia Clínica / Medicina Laboratorial','Pediatria','Pneumologia','Psiquiatria','Radiologia e Diagnóstico por Imagem','Radioterapia','Reumatologia','Urologia'];
+
+
 /// Mantém compatibilidade com backups antigos que armazenavam somente a data.
 DateTime parseAppointmentDate(String value) {
   final parsed = DateTime.parse(value);
@@ -17,7 +20,7 @@ DateTime parseAppointmentDate(String value) {
 
 class _Entry {
   final String id;
-  String name, type, place, doctor, specialty;
+  String name, type, place, doctor, specialty, whatsapp, phone;
   DateTime date;
   AppointmentState state;
 
@@ -156,7 +159,9 @@ class _AgendaPageState extends State<AgendaPage> {
     final name = TextEditingController(text: entry?.name ?? '');
     final place = TextEditingController(text: entry?.place ?? '');
     final doctor = TextEditingController(text: entry?.doctor ?? '');
-    final specialty = TextEditingController(text: entry?.specialty ?? '');
+    final whatsapp = TextEditingController(text: entry?.whatsapp ?? '');
+    final phone = TextEditingController(text: entry?.phone ?? '');
+    var specialty = entry?.specialty ?? '';
     var type = entry?.type ?? 'Consulta';
     final initial = entry?.date ?? DateTime.now().add(const Duration(days: 1));
     var date = DateTime(initial.year, initial.month, initial.day);
@@ -268,7 +273,7 @@ class _AgendaPageState extends State<AgendaPage> {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Informe o médico e a especialidade para adicionar aos favoritos.')));
       return;
     }
-    final favorite = DoctorSpecialtyFavorite(doctor: e.doctor.trim(), specialty: e.specialty.trim(), clinic: e.place.trim());
+    final favorite = DoctorSpecialtyFavorite(doctor: e.doctor.trim(), specialty: e.specialty.trim(), clinic: e.place.trim(), whatsapp: e.whatsapp.trim(), phone: e.phone.trim());
     final id = favoriteStore.idFor(favorite);
     // A estrela exibida é a fonte da intenção do toque. Se a remoção foi
     // feita na outra tela, o estado visual pode estar desatualizado; remover
@@ -364,6 +369,8 @@ class _AgendaPageState extends State<AgendaPage> {
           ),
           Text('${e.type} • ${e.doctor}', style: const TextStyle(color: Colors.blueGrey)),
           if (e.specialty.isNotEmpty) Text('Especialidade: ${e.specialty}', style: const TextStyle(color: Colors.blueGrey)),
+          if (e.whatsapp.isNotEmpty) Text('WhatsApp: ${e.whatsapp}', style: const TextStyle(color: Colors.blueGrey)),
+          if (e.phone.isNotEmpty) Text('Telefone: ${e.phone}', style: const TextStyle(color: Colors.blueGrey)),
           Text(e.place, style: const TextStyle(color: Colors.blueGrey)),
           const SizedBox(height: 8),
           Row(
