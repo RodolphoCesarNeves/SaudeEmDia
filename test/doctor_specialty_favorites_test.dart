@@ -25,8 +25,13 @@ void main() {
     final fields = find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField));
     await tester.enterText(fields.at(0), 'Consulta cardiológica');
     await tester.enterText(fields.at(1), 'Dra. Ana Souza');
-    await tester.enterText(fields.at(2), 'Cardiologia');
-    await tester.enterText(fields.at(3), 'Clínica Central');
+    await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cardiologia').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(fields.at(2), 'Clínica Central');
+    await tester.enterText(fields.at(3), '11999990000');
+    await tester.enterText(fields.at(4), '1133334444');
     await tester.tap(find.text('Salvar'));
     await tester.pumpAndSettle();
 
@@ -42,18 +47,24 @@ void main() {
     expect(favorites, hasLength(1));
     expect(favorites.single.doctor, 'Dra. Ana Souza');
     expect(favorites.single.specialty, 'Cardiologia');
+    expect(favorites.single.whatsapp, '11999990000');
+    expect(favorites.single.phone, '1133334444');
 
     await tester.tap(find.byType(PopupMenuButton<String>).last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Editar'));
     await tester.pumpAndSettle();
-    final editFields = find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField));
-    await tester.enterText(editFields.at(2), 'Medicina Interna');
+    await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Clínica Médica').last);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Salvar'));
     await tester.pumpAndSettle();
-    expect(find.text('Especialidade: Medicina Interna'), findsOneWidget);
+    expect(find.text('Especialidade: Clínica Médica'), findsOneWidget);
     final savedAgain = jsonDecode(prefs.getString('appointments_v1')!) as List;
-    expect(savedAgain.single['specialty'], 'Medicina Interna');
+    expect(savedAgain.single['specialty'], 'Clínica Médica');
+    expect(savedAgain.single['whatsapp'], '11999990000');
+    expect(savedAgain.single['phone'], '1133334444');
 
   });
 
@@ -63,6 +74,8 @@ void main() {
       doctor: 'Dr. Paulo Lima',
       specialty: 'Dermatologia',
       clinic: 'Clínica Sul',
+      whatsapp: '11977776666',
+      phone: '1133332222',
     ));
 
     await tester.pumpWidget(const MaterialApp(home: FavoritesPage()));
@@ -70,7 +83,9 @@ void main() {
 
     expect(find.text('Dr. Paulo Lima'), findsOneWidget);
     expect(find.text('Dermatologia'), findsOneWidget);
-    expect(find.text('Clínica Sul'), findsOneWidget);
+    expect(find.text('Clínica: Clínica Sul'), findsOneWidget);
+    expect(find.text('WhatsApp: 11977776666'), findsOneWidget);
+    expect(find.text('Telefone: 1133332222'), findsOneWidget);
     await tester.tap(find.byTooltip('Desfavoritar médico'));
     await tester.pumpAndSettle();
     expect(find.text('Dr. Paulo Lima'), findsNothing);
@@ -116,8 +131,13 @@ void main() {
     );
     await tester.enterText(fields.at(0), 'Consulta dermatológica');
     await tester.enterText(fields.at(1), 'Dr. Paulo Lima');
-    await tester.enterText(fields.at(2), 'Dermatologia');
-    await tester.enterText(fields.at(3), 'Clínica Sul');
+    await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Dermatologia').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(fields.at(2), 'Clínica Sul');
+    await tester.enterText(fields.at(3), '11988887777');
+    await tester.enterText(fields.at(4), '1132221111');
     await tester.tap(find.text('Salvar'));
     await tester.pumpAndSettle();
 
