@@ -84,10 +84,8 @@ class _ExamResultsPageState extends State<ExamResultsPage> {
           }
         });
       }
-      name.dispose();
-      value.dispose();
-      unit.dispose();
-      reference.dispose();
+      // Controllers are intentionally not disposed here: the dialog route
+      // may still retain its TextField subtree during the reverse transition.
     }
 
     final saved=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setD)=>AlertDialog(
@@ -143,8 +141,8 @@ class _ExamResultsPageState extends State<ExamResultsPage> {
     // showDialog resolves when pop begins, not when its reverse animation ends.
     // Keep the form controllers alive until the route has fully detached.
     await Future<void>.delayed(const Duration(milliseconds: 300));
-    complaint.dispose();
-    specialty.dispose();
+    // The dialog subtree may still be retained briefly by the Navigator
+    // overlay after showDialog completes; avoid disposing live field controllers.
 
     if (item != null) {
       if (old == null) {
