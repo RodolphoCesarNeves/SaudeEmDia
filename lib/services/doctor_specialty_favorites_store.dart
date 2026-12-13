@@ -12,6 +12,8 @@ class DoctorSpecialtyFavorite {
     doctor: '${json['doctor'] ?? ''}',
     specialty: '${json['specialty'] ?? ''}',
     clinic: '${json['clinic'] ?? ''}',
+    whatsapp: '${json['whatsapp'] ?? ''}',
+    phone: '${json['phone'] ?? ''}',
   );
 }
 
@@ -54,7 +56,7 @@ class DoctorSpecialtyFavoritesStore {
     if (added) {
       favorites.add(favorite);
     } else if (favorite.clinic.trim().isNotEmpty) {
-      favorites[index] = favorite;
+      favorites[index] = DoctorSpecialtyFavorite(doctor: favorite.doctor, specialty: favorite.specialty, clinic: favorite.clinic.isNotEmpty ? favorite.clinic : favorites[index].clinic, whatsapp: favorite.whatsapp.isNotEmpty ? favorite.whatsapp : favorites[index].whatsapp, phone: favorite.phone.isNotEmpty ? favorite.phone : favorites[index].phone);
     }
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(storageKey, jsonEncode(favorites.map((item) => item.toJson()).toList()));
