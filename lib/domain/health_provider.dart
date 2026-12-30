@@ -1,5 +1,7 @@
 class HealthProvider {
   final String cnes, name, address, city, uf, phone;
+  final List<String> acceptedHealthPlans;
+
   const HealthProvider({
     required this.cnes,
     required this.name,
@@ -7,27 +9,33 @@ class HealthProvider {
     required this.city,
     required this.uf,
     required this.phone,
+    this.acceptedHealthPlans = const [],
   });
 
-  factory HealthProvider.fromJson(Map<String, dynamic> j) => HealthProvider(
-        cnes: '${j['CO_CNES'] ?? j['cnes'] ?? ''}',
-        name: '${j['NO_FANTASIA'] ?? j['NO_RAZAO_SOCIAL'] ?? j['name'] ?? 'Estabelecimento de saúde'}',
-        address: j['address'] != null
-            ? '${j['address']}'
-            : [j['NO_LOGRADOURO'], j['NU_ENDERECO'], j['NO_BAIRRO']]
-                .where((x) => x != null && x.toString().trim().isNotEmpty)
-                .join(', '),
-        city: '${j['NO_MUNICIPIO'] ?? j['city'] ?? ''}',
-        uf: '${j['SG_UF'] ?? j['uf'] ?? ''}',
-        phone: '${j['NU_TELEFONE'] ?? j['phone'] ?? ''}',
-      );
+  factory HealthProvider.fromJson(Map<String, dynamic> json) => HealthProvider(
+    cnes: '${json['CO_CNES'] ?? json['cnes'] ?? ''}',
+    name: '${json['NO_FANTASIA'] ?? json['NO_RAZAO_SOCIAL'] ?? json['name'] ?? 'Estabelecimento de saúde'}',
+    address: json['address'] != null
+        ? '${json['address']}'
+        : [json['NO_LOGRADOURO'], json['NU_ENDERECO'], json['NO_BAIRRO']]
+            .where((value) => value != null && value.toString().trim().isNotEmpty)
+            .join(', '),
+    city: '${json['NO_MUNICIPIO'] ?? json['city'] ?? ''}',
+    uf: '${json['SG_UF'] ?? json['uf'] ?? ''}',
+    phone: '${json['NU_TELEFONE'] ?? json['phone'] ?? ''}',
+    acceptedHealthPlans: (json['acceptedHealthPlans'] as List?)
+            ?.whereType<String>()
+            .toList() ??
+        const [],
+  );
 
   Map<String, dynamic> toJson() => {
-        'cnes': cnes,
-        'name': name,
-        'address': address,
-        'city': city,
-        'uf': uf,
-        'phone': phone,
-      };
+    'cnes': cnes,
+    'name': name,
+    'address': address,
+    'city': city,
+    'uf': uf,
+    'phone': phone,
+    'acceptedHealthPlans': acceptedHealthPlans,
+  };
 }
