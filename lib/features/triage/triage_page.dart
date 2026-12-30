@@ -85,8 +85,7 @@ class _TriagePageState extends State<TriagePage> {
   String _anonymizeText(String value) {
     var result = value;
     result = result.replaceAll(
-      RegExp(r'(?i)(nome|paciente|titular)\s*[:\-]\s*[^
-]+'),
+      RegExp(r'(?im)(nome|paciente|titular)\s*[:\-]\s*[^\r\n]+'),
       r'$1: [REMOVIDO]',
     );
     result = result.replaceAll(
@@ -102,8 +101,7 @@ class _TriagePageState extends State<TriagePage> {
       '[DATA REMOVIDA]',
     );
     result = result.replaceAll(
-      RegExp(r'(?i)(endereço|endereco|rua|avenida|av\.)\s*[:\-]?\s*[^
-]+'),
+      RegExp(r'(?im)(endereço|endereco|rua|avenida|av\.)\s*[:\-]?\s*[^\r\n]+'),
       '[ENDEREÇO REMOVIDO]',
     );
     return result;
@@ -122,14 +120,14 @@ class _TriagePageState extends State<TriagePage> {
       error = null;
       result = null;
     });
-    final report = anonymize ? _anonymizeText(examText.text) : examText.text;
+    final report = anonymize ? _anonymizeText(examText.text) : examText.text;\n    final safeMedicationQuestion = anonymize ? _anonymizeText(medication.text) : medication.text;
     // No conteúdo identificável é enviado sem uma confirmação explícita.
     final request = TriageRequest(
       symptoms: anonymize ? _anonymizeText(symptoms.text) : symptoms.text,
       examType: examType,
       examText: report,
-      imagePath: anonymize ? null : photoPath,
-      medicationQuestion: medication.text.trim(),
+      imagePath: allowExternal && !anonymize ? photoPath : null,
+      medicationQuestion: safeMedicationQuestion.trim(),
       evolutionHours: int.tryParse(evolution.text) ?? 0,
       painScore: int.tryParse(pain.text) ?? 0,
       fever: fever,
@@ -285,12 +283,12 @@ class _TriagePageState extends State<TriagePage> {
             value: allowExternal,
             onChanged: (value) => setState(() => allowExternal = value),
             title: const Text('Autorizo envio do conteúdo para provedores externos'),
-            subtitle: const Text('O envio externo só ocorre após esta confirmação. Revise e remova dados identificadores antes de prosseguir.'),
+            subtitle: const Text('Sem esta autorização, somente o checklist local é executado. O uso da anonimização não substitui revisão manual do PDF ou da imagem.'),
           ),
         ]),
         if (error != null) Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
         FilledButton.icon(
-          onPressed: loading ? null : allowExternal ? _analyze : () => setState(() => error = 'Ative a autorização de envio externo ou use o conteúdo sem enviar para análise local.'),
+          onPressed: loading ? null : _analyze,
           icon: loading ? const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)) : const Icon(Icons.health_and_safety_outlined),
           label: Text(loading ? 'Analisando...' : 'Analisar informações'),
         ),
