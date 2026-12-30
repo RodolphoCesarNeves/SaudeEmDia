@@ -207,7 +207,7 @@ class _PreventivePageState extends State<PreventivePage> {
         ? DateTime(now.year,now.month,now.day) : r.dueDate;
     final date=await showDatePicker(context:context,initialDate:initial,firstDate:DateTime(now.year,now.month,now.day),lastDate:DateTime(2100),helpText:'Agendar prevenção');
     if(date==null || !mounted)return;
-    final time=await showTimePicker(context:context,initialTime:const TimeOfDay(hour:9,minute:0));
+    final time=await showTimePicker(context:context,initialTime:TimeOfDay.fromDateTime(r.dueDate));
     if(time==null || !mounted)return;
     final scheduled=DateTime(date.year,date.month,date.day,time.hour,time.minute);
     final prefs=await SharedPreferences.getInstance();
