@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../domain/health_provider.dart';
 import '../../services/cnes_service.dart';
-import '../../services/provider_favorites_store.dart';
+import '../../services/provider_favorites_store.dart';\nimport '../../services/health_plan_directory.dart';
 
 class ProvidersPage extends StatefulWidget {
   const ProvidersPage({super.key});
@@ -13,14 +13,14 @@ class ProvidersPage extends StatefulWidget {
 class _ProvidersPageState extends State<ProvidersPage> {
   final city = TextEditingController(text: 'Sumé');
   final uf = TextEditingController(text: 'PB');
-  final term = TextEditingController();
+  final term = TextEditingController();\n  final planFilter = TextEditingController();\n  final professionalSearch = TextEditingController();\n  final planDirectory = HealthPlanDirectory();\n  List<Map<String,dynamic>> planEntries=[];\n  bool showProfessionalSearch=false;
   final favoritesStore = ProviderFavoritesStore();
   bool loading = false;
   String? error;
   List<HealthProvider> results = [];
   Set<String> favoriteIds = {};
 
-  Future<void> search() async {
+  Future<void> _loadPlanEntries() async { final loaded=await planDirectory.loadEntries(); if(mounted)setState(()=>planEntries=loaded); }\n\n  Future<void> search() async {
     setState(() {
       loading = true;
       error = null;
@@ -110,7 +110,7 @@ class _ProvidersPageState extends State<ProvidersPage> {
             'Toque na estrela para guardar um estabelecimento nos favoritos.',
             style: TextStyle(color: Colors.blueGrey),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 18),\n          FutureBuilder<List<Map<String,dynamic>>>(future:planDirectory.loadEntries(),builder:(context,snapshot){final entries=snapshot.data??const <Map<String,dynamic>>[];final query=planFilter.text.trim().toLowerCase();final termQuery=professionalSearch.text.trim().toLowerCase();final filtered=entries.where((entry){final name='\u0024{entry['name']??''}'.toLowerCase();final professional='\u0024{entry['professional']??''}'.toLowerCase();final location='\u0024{entry['location']??''}'.toLowerCase();final plans=(entry['acceptedHealthPlans'] as List? ?? const []).join(' ').toLowerCase();return (query.isEmpty||plans.contains(query))&&(termQuery.isEmpty||name.contains(termQuery)||professional.contains(termQuery)||location.contains(termQuery));}).toList();return Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('Diretório de planos informados',style:TextStyle(fontWeight:FontWeight.bold)),const Text('Dados cadastrados a partir de informações fornecidas pelo usuário; confirme a cobertura com a operadora e o estabelecimento.',style:TextStyle(fontSize:11,color:Colors.blueGrey)),const SizedBox(height:8),TextField(controller:professionalSearch,decoration:const InputDecoration(prefixIcon:Icon(Icons.search),labelText:'Profissional, clínica ou local'),onChanged:(_)=>setState((){})),const SizedBox(height:8),TextField(controller:planFilter,decoration:const InputDecoration(prefixIcon:Icon(Icons.health_and_safety_outlined),labelText:'Filtrar por plano aceito'),onChanged:(_)=>setState((){})),const SizedBox(height:8),if(filtered.isEmpty)const Text('Nenhum cadastro local corresponde aos filtros.'),...filtered.map((entry)=>ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.local_hospital_outlined),title:Text('\u0024{entry['professional']?.toString().isNotEmpty==true?entry['professional']:entry['name']}'),subtitle:Text('\u0024{entry['location']}\\nPlanos informados: \u0024{(entry['acceptedHealthPlans'] as List? ?? const []).join(', ')}\\nOrigem: \u0024{entry['source']??'Cadastro local'}'),isThreeLine:true))])));}),
           TextField(
             controller: term,
             decoration: const InputDecoration(
