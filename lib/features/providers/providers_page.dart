@@ -147,8 +147,7 @@ class _ProvidersPageState extends State<ProvidersPage> {
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.local_hospital_outlined),
                   title: Text(professional.isEmpty ? name : professional),
-                  subtitle: Text(name + ' • ' + location + '
-Planos informados: ' + plans),
+                  subtitle: Text('$name • $location\nPlanos informados: $plans'),
                   isThreeLine: true,
                 );
               }),
@@ -299,8 +298,7 @@ Planos informados: ' + plans),
               ),
             ]),
             const SizedBox(height: 6),
-            Text(provider.address + '
-' + provider.city + ' - ' + provider.uf,
+            Text('${provider.address}\n${provider.city} - ${provider.uf}',
                 style: const TextStyle(color: Colors.blueGrey)),
             const SizedBox(height: 8),
             Text('Convênio: não confirmado',
