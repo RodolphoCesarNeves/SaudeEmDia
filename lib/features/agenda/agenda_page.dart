@@ -2,7 +2,9 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../services/appointment_notification_service.dart';
-import '../../services/doctor_specialty_favorites_store.dart';\nimport '../../services/places_suggestion_service.dart';\nimport '../../services/health_plan_directory.dart';
+import '../../services/doctor_specialty_favorites_store.dart';
+import '../../services/places_suggestion_service.dart';
+import '../../services/health_plan_directory.dart';
 
 enum AppointmentState { planned, completed, missed }
 
@@ -170,12 +172,18 @@ class _AgendaPageState extends State<AgendaPage> {
     final place = TextEditingController(text: entry?.place ?? '');
     final doctor = TextEditingController(text: entry?.doctor ?? '');
     final whatsapp = TextEditingController(text: entry?.whatsapp ?? '');
-    final phone = TextEditingController(text: entry?.phone ?? '');\n    final acceptedPlans=(entry == null ? <String>[] : ((entry.toJson()['acceptedHealthPlans'] as List?)?.whereType<String>().toList() ?? <String>[])).toSet();
-    var specialty = entry?.specialty ?? '';\n    final acceptedPlans = (entry?.acceptedHealthPlans ?? const <String>[]).toSet();
+    final phone = TextEditingController(text: entry?.phone ?? '');
+    final acceptedPlans=(entry == null ? <String>[] : ((entry.toJson()['acceptedHealthPlans'] as List?)?.whereType<String>().toList() ?? <String>[])).toSet();
+    var specialty = entry?.specialty ?? '';
+    final acceptedPlans = (entry?.acceptedHealthPlans ?? const <String>[]).toSet();
     var type = entry?.type ?? 'Consulta';
     final initial = entry?.date ?? DateTime.now().add(const Duration(days: 1));
     var date = DateTime(initial.year, initial.month, initial.day);
-    var time = TimeOfDay.fromDateTime(initial);\n    final acceptedPlans=<String>{};\n    var placeSuggestions=<PlaceSuggestion>[];\n    var placeSearchGeneration=0;\n    Future<void> searchPlaces(String value, void Function(void Function()) setD) async { final generation=++placeSearchGeneration; if(value.trim().length<3){setD(()=>placeSuggestions=[]);return;} try {final found=await PlacesSuggestionService().suggest(value);if(generation==placeSearchGeneration)setD(()=>placeSuggestions=found);} catch (_) {if(generation==placeSearchGeneration)setD(()=>placeSuggestions=[]);} }
+    var time = TimeOfDay.fromDateTime(initial);
+    final acceptedPlans=<String>{};
+    var placeSuggestions=<PlaceSuggestion>[];
+    var placeSearchGeneration=0;
+    Future<void> searchPlaces(String value, void Function(void Function()) setD) async { final generation=++placeSearchGeneration; if(value.trim().length<3){setD(()=>placeSuggestions=[]);return;} try {final found=await PlacesSuggestionService().suggest(value);if(generation==placeSearchGeneration)setD(()=>placeSuggestions=found);} catch (_) {if(generation==placeSearchGeneration)setD(()=>placeSuggestions=[]);} }
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -397,7 +405,10 @@ class _AgendaPageState extends State<AgendaPage> {
           Text('${e.type} • ${e.doctor}', style: const TextStyle(color: Colors.blueGrey)),
           if (e.specialty.isNotEmpty) Text('Especialidade: ${e.specialty}', style: const TextStyle(color: Colors.blueGrey)),
           if (e.whatsapp.isNotEmpty) Text('WhatsApp: ${e.whatsapp}', style: const TextStyle(color: Colors.blueGrey)),
-          if (e.phone.isNotEmpty) Text('Telefone: ${e.phone}', style: const TextStyle(color: Colors.blueGrey)),\n          if(e.acceptedHealthPlans.isNotEmpty) Text('Planos informados: ${e.acceptedHealthPlans.join(', ')}',style:const TextStyle(color:Colors.teal,fontSize:12)),\n          if (e.acceptedHealthPlans.isNotEmpty) Text('Planos informados: ${e.acceptedHealthPlans.join(', ')}',style:const TextStyle(color:Colors.teal,fontSize:12)),\n          if (e.acceptedHealthPlans.isNotEmpty) Text('Planos informados: ${e.acceptedHealthPlans.join(', ')}',style:const TextStyle(color:Colors.teal,fontSize:12)),
+          if (e.phone.isNotEmpty) Text('Telefone: ${e.phone}', style: const TextStyle(color: Colors.blueGrey)),
+          if(e.acceptedHealthPlans.isNotEmpty) Text('Planos informados: ${e.acceptedHealthPlans.join(', ')}',style:const TextStyle(color:Colors.teal,fontSize:12)),
+          if (e.acceptedHealthPlans.isNotEmpty) Text('Planos informados: ${e.acceptedHealthPlans.join(', ')}',style:const TextStyle(color:Colors.teal,fontSize:12)),
+          if (e.acceptedHealthPlans.isNotEmpty) Text('Planos informados: ${e.acceptedHealthPlans.join(', ')}',style:const TextStyle(color:Colors.teal,fontSize:12)),
           Text(e.place, style: const TextStyle(color: Colors.blueGrey)),
           const SizedBox(height: 8),
           Row(
