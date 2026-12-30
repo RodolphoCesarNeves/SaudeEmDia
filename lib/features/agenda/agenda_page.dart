@@ -173,14 +173,12 @@ class _AgendaPageState extends State<AgendaPage> {
     final doctor = TextEditingController(text: entry?.doctor ?? '');
     final whatsapp = TextEditingController(text: entry?.whatsapp ?? '');
     final phone = TextEditingController(text: entry?.phone ?? '');
-    final acceptedPlans=(entry == null ? <String>[] : ((entry.toJson()['acceptedHealthPlans'] as List?)?.whereType<String>().toList() ?? <String>[])).toSet();
     var specialty = entry?.specialty ?? '';
     final acceptedPlans = (entry?.acceptedHealthPlans ?? const <String>[]).toSet();
     var type = entry?.type ?? 'Consulta';
     final initial = entry?.date ?? DateTime.now().add(const Duration(days: 1));
     var date = DateTime(initial.year, initial.month, initial.day);
     var time = TimeOfDay.fromDateTime(initial);
-    final acceptedPlans=<String>{};
     var placeSuggestions=<PlaceSuggestion>[];
     var placeSearchGeneration=0;
     Future<void> searchPlaces(String value, void Function(void Function()) setD) async { final generation=++placeSearchGeneration; if(value.trim().length<3){setD(()=>placeSuggestions=[]);return;} try {final found=await PlacesSuggestionService().suggest(value);if(generation==placeSearchGeneration)setD(()=>placeSuggestions=found);} catch (_) {if(generation==placeSearchGeneration)setD(()=>placeSuggestions=[]);} }
