@@ -108,7 +108,7 @@ class _TriagePageState extends State<TriagePage> {
   }
 
   Future<void> _analyze() async {
-    if (symptoms.text.trim().isEmpty && examText.text.trim().isEmpty && photoPath == null && pdfPath == null) {
+    if (symptoms.text.trim().isEmpty && examText.text.trim().isEmpty && (photoPath == null || anonymize)) {
       setState(() => error = 'Informe sintomas ou adicione um exame/foto.');
       return;
     }
@@ -209,8 +209,12 @@ class _TriagePageState extends State<TriagePage> {
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.description_outlined),
             title: Text(pdfName!, maxLines: 1, overflow: TextOverflow.ellipsis),
-            subtitle: Text(pdfPath == null ? '' : '${(File(pdfPath!).lengthSync() / 1024).toStringAsFixed(0)} KB'),
+            subtitle: Text(pdfPath == null ? '' : '${(File(pdfPath!).lengthSync() / 1024).toStringAsFixed(0)} KB • arquivo mantido localmente'),
             trailing: IconButton(icon: const Icon(Icons.close), onPressed: () => setState(() { pdfPath = null; pdfName = null; })),
+          ),
+          const Text(
+            'O PDF selecionado ainda não é enviado nem interpretado nesta versão. Para análise, cole apenas o trecho do laudo após revisar e remover manualmente os dados identificadores.',
+            style: TextStyle(fontSize: 11, color: Colors.blueGrey),
           ),
           TextField(
             controller: examText,
