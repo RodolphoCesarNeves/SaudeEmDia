@@ -85,23 +85,23 @@ class _TriagePageState extends State<TriagePage> {
   String _anonymizeText(String value) {
     var result = value;
     result = result.replaceAll(
-      RegExp(r'(?im)(nome|paciente|titular)\s*[:\-]\s*[^\r\n]+'),
+      RegExp(r'(?im)(nome|paciente|titular)\\s*[:\\-]\\s*[^\\r\\n]+'),
       r'$1: [REMOVIDO]',
     );
     result = result.replaceAll(
-      RegExp(r'(?i)(cpf|rg)\s*[:\-]?\s*[0-9.\-/]{5,}'),
+      RegExp(r'(?i)(cpf|rg)\\s*[:\\-]?\\s*[0-9.\\-/]{5,}'),
       r'$1: [REMOVIDO]',
     );
     result = result.replaceAll(
-      RegExp(r'\b\d{3}\.\d{3}\.\d{3}-\d{2}\b'),
+      RegExp(r'\\b\\d{3}\\.\\d{3}\\.\\d{3}-\\d{2}\\b'),
       '[DOCUMENTO REMOVIDO]',
     );
     result = result.replaceAll(
-      RegExp(r'\b\d{2}/\d{2}/\d{4}\b'),
+      RegExp(r'\\b\\d{2}/\\d{2}/\\d{4}\\b'),
       '[DATA REMOVIDA]',
     );
     result = result.replaceAll(
-      RegExp(r'(?im)(endereço|endereco|rua|avenida|av\.)\s*[:\-]?\s*[^\r\n]+'),
+      RegExp(r'(?im)(endereço|endereco|rua|avenida|av\\.)\\s*[:\\-]?\\s*[^\\r\\n]+'),
       '[ENDEREÇO REMOVIDO]',
     );
     return result;
