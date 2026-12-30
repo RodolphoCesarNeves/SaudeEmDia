@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../services/appointment_notification_service.dart';
-import '../../services/doctor_specialty_favorites_store.dart';
+import '../../services/doctor_specialty_favorites_store.dart';\nimport '../../services/places_suggestion_service.dart';\nimport '../../services/health_plan_directory.dart';
 
 enum AppointmentState { planned, completed, missed }
 
@@ -171,7 +171,7 @@ class _AgendaPageState extends State<AgendaPage> {
     var type = entry?.type ?? 'Consulta';
     final initial = entry?.date ?? DateTime.now().add(const Duration(days: 1));
     var date = DateTime(initial.year, initial.month, initial.day);
-    var time = TimeOfDay.fromDateTime(initial);
+    var time = TimeOfDay.fromDateTime(initial);\n    final acceptedPlans=<String>{};\n    var placeSuggestions=<PlaceSuggestion>[];\n    var placeSearchGeneration=0;\n    Future<void> searchPlaces(String value, void Function(void Function()) setD) async { final generation=++placeSearchGeneration; if(value.trim().length<3){setD(()=>placeSuggestions=[]);return;} try {final found=await PlacesSuggestionService().suggest(value);if(generation==placeSearchGeneration)setD(()=>placeSuggestions=found);} catch (_) {if(generation==placeSearchGeneration)setD(()=>placeSuggestions=[]);} }
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
