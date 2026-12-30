@@ -85,7 +85,8 @@ class _TriagePageState extends State<TriagePage> {
   String _anonymizeText(String value) {
     var result = value;
     result = result.replaceAll(
-      RegExp(r'(?im)(nome|paciente|titular)\s*[:\-]?\s*[^\r\n]+'),
+      RegExp(r'(?im)(nome|paciente|titular)\s*[:\-]?\s*[^\r
+]+'),
       r'$1: [REMOVIDO]',
     );
     result = result.replaceAll(
@@ -101,18 +102,27 @@ class _TriagePageState extends State<TriagePage> {
       '[DATA REMOVIDA]',
     );
     result = result.replaceAll(
-      RegExp(r'(?im)(endereço|endereco|rua|avenida|av\.)\s*[:\-]?\s*[^\r\n]+'),
+      RegExp(r'(?im)(endereço|endereco|rua|avenida|av\.)\s*[:\-]?\s*[^\r
+]+'),
       '[ENDEREÇO REMOVIDO]',
     );
     return result;
   }
 
   Future<void> _analyze() async {
-    if (symptoms.text.trim().isEmpty && examText.text.trim().isEmpty &&
-        (photoPath == null || anonymize)) {
-      setState(() => error = 'Informe sintomas ou adicione um exame/foto. Para usar a foto externamente, desative a anonimização e revise o consentimento.');
+    final hasText = symptoms.text.trim().isNotEmpty || examText.text.trim().isNotEmpty;
+    final canUsePhoto = photoPath != null && allowExternal && !anonymize;
+    if (!hasText && !canUsePhoto) {
+      setState(() => error =
+          'Informe sintomas ou texto revisado do laudo. A foto só pode ser enviada após consentimento e desativação da anonimização automática.');
       return;
     }
+
+    setState(() {
+      loading = true;
+      error = null;
+      result = null;
+    });
 
     final preferences = await SharedPreferences.getInstance();
     final geminiKey = allowExternal
@@ -122,22 +132,16 @@ class _TriagePageState extends State<TriagePage> {
         ? (preferences.getString('triage_huggingface_token') ?? '')
         : '';
 
-    setState(() {
-      loading = true;
-      error = null;
-      result = null;
-    });
-
     final report = anonymize ? _anonymizeText(examText.text) : examText.text;
     final safeMedicationQuestion =
         anonymize ? _anonymizeText(medication.text) : medication.text;
 
-    // PDF continua local; somente texto revisado pelo usuário é enviado.
+    // PDF permanece no aparelho; só o texto que o usuário revisou pode sair.
     final request = TriageRequest(
       symptoms: anonymize ? _anonymizeText(symptoms.text) : symptoms.text,
       examType: examType,
       examText: report,
-      imagePath: allowExternal && !anonymize ? photoPath : null,
+      imagePath: canUsePhoto ? photoPath : null,
       medicationQuestion: safeMedicationQuestion.trim(),
       evolutionHours: int.tryParse(evolution.text) ?? 0,
       painScore: int.tryParse(pain.text) ?? 0,
@@ -155,7 +159,7 @@ class _TriagePageState extends State<TriagePage> {
     final service = TriageService(
       providers: providers,
       logEvent: (event) {
-        // Log técnico apenas com provedor, motivo e instante; sem sintomas ou PII.
+        // Log técnico somente com provedor, motivo e instante; sem sintomas/PII.
         debugPrint('triage_event: $event');
       },
     );
