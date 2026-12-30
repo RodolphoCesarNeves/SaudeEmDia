@@ -55,7 +55,7 @@ class _TriagePageState extends State<TriagePage> {
   }
 
   Future<void> _pickPdf() async {
-    final selected = await FilePicker.platform.pickFiles(
+    final selected = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: const ['pdf'],
       withData: false,
@@ -85,8 +85,7 @@ class _TriagePageState extends State<TriagePage> {
   String _anonymizeText(String value) {
     var result = value;
     result = result.replaceAll(
-      RegExp(r'(?im)(nome|paciente|titular)\s*[:\-]?\s*[^\r
-]+'),
+      RegExp(r'(?im)(nome|paciente|titular)\s*[:\-]?\s*[^\r\n]+'),
       r'$1: [REMOVIDO]',
     );
     result = result.replaceAll(
@@ -102,8 +101,7 @@ class _TriagePageState extends State<TriagePage> {
       '[DATA REMOVIDA]',
     );
     result = result.replaceAll(
-      RegExp(r'(?im)(endereço|endereco|rua|avenida|av\.)\s*[:\-]?\s*[^\r
-]+'),
+      RegExp(r'(?im)(endereço|endereco|rua|avenida|av\.)\s*[:\-]?\s*[^\r\n]+'),
       '[ENDEREÇO REMOVIDO]',
     );
     return result;
