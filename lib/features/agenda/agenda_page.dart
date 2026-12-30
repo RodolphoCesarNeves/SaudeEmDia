@@ -20,7 +20,8 @@ DateTime parseAppointmentDate(String value) {
 
 class _Entry {
   final String id;
-  String name, type, place, doctor, specialty, whatsapp, phone;\n  List<String> acceptedHealthPlans;
+  String name, type, place, doctor, specialty, whatsapp, phone;
+  List<String> acceptedHealthPlans;
   DateTime date;
   AppointmentState state;
 
@@ -33,40 +34,43 @@ class _Entry {
     required this.specialty,
     this.whatsapp = '',
     this.phone = '',
+    this.acceptedHealthPlans = const [],
     required this.date,
     required this.state,
   });
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'type': type,
-        'place': place,
-        'doctor': doctor,
-        'specialty': specialty,
-        'whatsapp': whatsapp,
-        'phone': phone,
-        'date': date.toIso8601String(),
-        'state': state.name,
-      };
+    'id': id,
+    'name': name,
+    'type': type,
+    'place': place,
+    'doctor': doctor,
+    'specialty': specialty,
+    'whatsapp': whatsapp,
+    'phone': phone,
+    'acceptedHealthPlans': acceptedHealthPlans,
+    'date': date.toIso8601String(),
+    'state': state.name,
+  };
 
-  factory _Entry.fromJson(Map<String, dynamic> j) => _Entry(
-        id: j['id'],
-        name: j['name'],
-        type: j['type'],
-        place: j['place'] ?? '',
-        doctor: j['doctor'] ?? '',
-        specialty: j['specialty'] ?? '',
-        whatsapp: j['whatsapp'] ?? '',
-        phone: j['phone'] ?? '',
-        date: parseAppointmentDate(j['date']),
-        state: AppointmentState.values.firstWhere(
-          (s) => s.name == j['state'],
-          orElse: () => AppointmentState.planned,
-        ),
-      );
+  factory _Entry.fromJson(Map<String, dynamic> json) => _Entry(
+    id: json['id'],
+    name: json['name'],
+    type: json['type'],
+    place: json['place'] ?? '',
+    doctor: json['doctor'] ?? '',
+    specialty: json['specialty'] ?? '',
+    whatsapp: json['whatsapp'] ?? '',
+    phone: json['phone'] ?? '',
+    acceptedHealthPlans: (json['acceptedHealthPlans'] as List?)
+        ?.whereType<String>().toList() ?? const [],
+    date: parseAppointmentDate(json['date']),
+    state: AppointmentState.values.firstWhere(
+      (value) => value.name == json['state'],
+      orElse: () => AppointmentState.planned,
+    ),
+  );
 }
-
 class AgendaPage extends StatefulWidget {
   const AgendaPage({super.key});
   @override
@@ -393,7 +397,7 @@ class _AgendaPageState extends State<AgendaPage> {
           Text('${e.type} • ${e.doctor}', style: const TextStyle(color: Colors.blueGrey)),
           if (e.specialty.isNotEmpty) Text('Especialidade: ${e.specialty}', style: const TextStyle(color: Colors.blueGrey)),
           if (e.whatsapp.isNotEmpty) Text('WhatsApp: ${e.whatsapp}', style: const TextStyle(color: Colors.blueGrey)),
-          if (e.phone.isNotEmpty) Text('Telefone: ${e.phone}', style: const TextStyle(color: Colors.blueGrey)),\n          if (e.acceptedHealthPlans.isNotEmpty) Text('Planos informados: ${e.acceptedHealthPlans.join(', ')}',style:const TextStyle(color:Colors.teal,fontSize:12)),\n          if (e.acceptedHealthPlans.isNotEmpty) Text('Planos informados: ${e.acceptedHealthPlans.join(', ')}',style:const TextStyle(color:Colors.teal,fontSize:12)),
+          if (e.phone.isNotEmpty) Text('Telefone: ${e.phone}', style: const TextStyle(color: Colors.blueGrey)),\n          if(e.acceptedHealthPlans.isNotEmpty) Text('Planos informados: ${e.acceptedHealthPlans.join(', ')}',style:const TextStyle(color:Colors.teal,fontSize:12)),\n          if (e.acceptedHealthPlans.isNotEmpty) Text('Planos informados: ${e.acceptedHealthPlans.join(', ')}',style:const TextStyle(color:Colors.teal,fontSize:12)),\n          if (e.acceptedHealthPlans.isNotEmpty) Text('Planos informados: ${e.acceptedHealthPlans.join(', ')}',style:const TextStyle(color:Colors.teal,fontSize:12)),
           Text(e.place, style: const TextStyle(color: Colors.blueGrey)),
           const SizedBox(height: 8),
           Row(
