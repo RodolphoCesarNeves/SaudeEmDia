@@ -159,19 +159,124 @@ class _PreventivePageState extends State<PreventivePage> {
     if(ok==true){final i=records.indexWhere((x)=>x.id==r.id);records[i]=r.copyWith(title:title.text,guidance:guidance.text,dueDate:DateTime(date.year,date.month,date.day,time.hour,time.minute),location:place.text,professional:professional.text,acceptedHealthPlans:acceptedPlans.toList());await HealthPlanDirectory().saveEntry(name:title.text,location:place.text,acceptedHealthPlans:acceptedPlans.toList(),professional:professional.text,specialty:r.specialty);await _save();}
   }
   Future<void> _addManual() async {
-    final title=TextEditingController(), guidance=TextEditingController(), place=TextEditingController(), professional=TextEditingController();
-    var date=DateTime(selectedYear,DateTime.now().month,DateTime.now().day);var time=const TimeOfDay(hour:9,minute:0);var category='Exame';
-    final acceptedPlans=<String>{}; var placeSuggestions=<PlaceSuggestion>[]; var placeSearchGeneration=0;
-    Future<void> searchPlaces(String value, void Function(void Function()) setD) async { final generation=++placeSearchGeneration; if(value.trim().length<3){setD(()=>placeSuggestions=[]);return;} try{final found=await PlacesSuggestionService().suggest(value);if(generation==placeSearchGeneration)setD(()=>placeSuggestions=found);}catch(_){if(generation==placeSearchGeneration)setD(()=>placeSuggestions=[]);} }
-    final ok=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setD)=>AlertDialog(title:const Text('Novo exame ou consulta'),content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-      TextField(controller:title,decoration:InputDecoration(labelText:category=='Vacina'?'Nome da vacina':'Nome')),
-      DropdownButtonFormField<String>(initialValue:category,items:['Exame','Consulta','Vacina'].map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:(v)=>setD(()=>category=v??category)),
-      TextField(controller:guidance,decoration:const InputDecoration(labelText:'Observações'),maxLines:2),
-      TextField(controller:professional,decoration:const InputDecoration(labelText:'Médico / profissional')),
-      TextField(controller:place,decoration:const InputDecoration(labelText:'Local')),
-      TextButton.icon(onPressed:() async {final d=await showDatePicker(context:ctx,initialDate:date,firstDate:DateTime(2000),lastDate:DateTime(2100));if(d!=null)setD(()=>date=d);},icon:const Icon(Icons.event),label:Text('${date.day}/${date.month}/${date.year}')),
-    ])),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancelar')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Adicionar'))])));
-    if(ok==true && title.text.trim().isNotEmpty){records.add(PreventiveRecord(id:'manual_${DateTime.now().microsecondsSinceEpoch}',title:title.text.trim(),category:category,guidance:guidance.text,source:'Registro pessoal',year:date.year,dueDate:DateTime(date.year,date.month,date.day,time.hour,time.minute),location:place.text,professional:professional.text,acceptedHealthPlans:acceptedPlans.toList(),generated:false));await HealthPlanDirectory().saveEntry(name:title.text,location:place.text,acceptedHealthPlans:acceptedPlans.toList(),professional:professional.text);await _save();}
+    final title=TextEditingController();
+    final guidance=TextEditingController();
+    final place=TextEditingController();
+    final professional=TextEditingController();
+    var date=DateTime(selectedYear,DateTime.now().month,DateTime.now().day);
+    var time=const TimeOfDay(hour:9,minute:0);
+    var category='Exame';
+    final acceptedPlans=<String>{};
+    var placeSuggestions=<PlaceSuggestion>[];
+    var placeSearchGeneration=0;
+
+    Future<void> searchPlaces(String value, void Function(void Function()) setD) async {
+      final generation=++placeSearchGeneration;
+      if(value.trim().length<3){setD(()=>placeSuggestions=[]);return;}
+      try {
+        final found=await PlacesSuggestionService().suggest(value);
+        if(generation==placeSearchGeneration)setD(()=>placeSuggestions=found);
+      } catch (_) {
+        if(generation==placeSearchGeneration)setD(()=>placeSuggestions=[]);
+      }
+    }
+
+    final ok=await showDialog<bool>(
+      context:context,
+      builder:(ctx)=>StatefulBuilder(
+        builder:(ctx,setD)=>AlertDialog(
+          title:const Text('Novo exame ou consulta'),
+          content:SingleChildScrollView(
+            child:Column(mainAxisSize:MainAxisSize.min,children:[
+              TextField(controller:title,decoration:InputDecoration(labelText:category=='Vacina'?'Nome da vacina':'Nome')),
+              DropdownButtonFormField<String>(
+                initialValue:category,
+                items:['Exame','Consulta','Vacina'].map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),
+                onChanged:(v)=>setD(()=>category=v??category),
+              ),
+              TextField(controller:guidance,decoration:const InputDecoration(labelText:'Observações'),maxLines:2),
+              TextField(controller:professional,decoration:const InputDecoration(labelText:'Médico / profissional')),
+              TextField(
+                controller:place,
+                decoration:const InputDecoration(labelText:'Local / estabelecimento',prefixIcon:Icon(Icons.place_outlined)),
+                onChanged:(value)=>searchPlaces(value,setD),
+              ),
+              if(placeSuggestions.isNotEmpty)
+                SizedBox(
+                  height:150,
+                  child:ListView.builder(
+                    shrinkWrap:true,
+                    itemCount:placeSuggestions.length,
+                    itemBuilder:(context,index){
+                      final item=placeSuggestions[index];
+                      return ListTile(
+                        dense:true,
+                        leading:const Icon(Icons.location_on_outlined),
+                        title:Text(item.name.isEmpty?item.displayName.split(',').first:item.name,maxLines:1,overflow:TextOverflow.ellipsis),
+                        subtitle:Text(item.displayName,maxLines:2,overflow:TextOverflow.ellipsis),
+                        onTap:(){place.text=item.displayName;setD(()=>placeSuggestions=[]);},
+                      );
+                    },
+                  ),
+                ),
+              const Align(alignment:Alignment.centerLeft,child:Text('Planos de saúde aceitos (opcional)',style:TextStyle(fontWeight:FontWeight.w600))),
+              ...['Unimed','Bradesco Saúde','SulAmérica','Amil','Hapvida','NotreDame Intermédica','CASSI','GEAP','Particular / sem convênio'].map(
+                (plan)=>CheckboxListTile(
+                  contentPadding:EdgeInsets.zero,
+                  dense:true,
+                  title:Text(plan),
+                  value:acceptedPlans.contains(plan),
+                  onChanged:(value)=>setD(()=>value==true?acceptedPlans.add(plan):acceptedPlans.remove(plan)),
+                ),
+              ),
+              TextButton.icon(
+                onPressed:() async {
+                  final d=await showDatePicker(context:ctx,initialDate:date,firstDate:DateTime(2000),lastDate:DateTime(2100));
+                  if(d!=null)setD(()=>date=DateTime(d.year,d.month,d.day));
+                },
+                icon:const Icon(Icons.event),
+                label:Text('${date.day}/${date.month}/${date.year}'),
+              ),
+              TextButton.icon(
+                onPressed:() async {
+                  final picked=await showTimePicker(context:ctx,initialTime:time);
+                  if(picked!=null)setD(()=>time=picked);
+                },
+                icon:const Icon(Icons.schedule),
+                label:Text('Horário: ${time.format(ctx)}'),
+              ),
+            ]),
+          ),
+          actions:[
+            TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancelar')),
+            FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Adicionar')),
+          ],
+        ),
+      ),
+    );
+
+    if(ok==true && title.text.trim().isNotEmpty){
+      records.add(PreventiveRecord(
+        id:'manual_${DateTime.now().microsecondsSinceEpoch}',
+        title:title.text.trim(),
+        category:category,
+        guidance:guidance.text,
+        source:'Registro pessoal',
+        year:date.year,
+        dueDate:DateTime(date.year,date.month,date.day,time.hour,time.minute),
+        location:place.text,
+        professional:professional.text,
+        acceptedHealthPlans:acceptedPlans.toList(),
+        generated:false,
+      ));
+      await HealthPlanDirectory().saveEntry(
+        name:title.text,
+        location:place.text,
+        acceptedHealthPlans:acceptedPlans.toList(),
+        professional:professional.text,
+      );
+      await _save();
+    }
   }
   @override Widget build(BuildContext context){
     if(loading)return const Center(child:CircularProgressIndicator());
