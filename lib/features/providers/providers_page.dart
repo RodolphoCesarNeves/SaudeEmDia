@@ -13,7 +13,7 @@ class ProvidersPage extends StatefulWidget {
 class _ProvidersPageState extends State<ProvidersPage> {
   final city = TextEditingController(text: 'Sumé');
   final uf = TextEditingController(text: 'PB');
-  final term = TextEditingController();\n  final planFilter = TextEditingController();\n  final professionalSearch = TextEditingController();\n  final planDirectory = HealthPlanDirectory();\n  List<Map<String,dynamic>> planEntries=[];\n  bool showProfessionalSearch=false;
+  final term = TextEditingController();\n  final planFilter = TextEditingController();\n  final providerFilter = TextEditingController();\n  final planDirectory = HealthPlanDirectory();\n  final planFilter = TextEditingController();\n  final professionalSearch = TextEditingController();\n  final planDirectory = HealthPlanDirectory();\n  List<Map<String,dynamic>> planEntries=[];\n  bool showProfessionalSearch=false;
   final favoritesStore = ProviderFavoritesStore();
   bool loading = false;
   String? error;
@@ -90,7 +90,7 @@ class _ProvidersPageState extends State<ProvidersPage> {
   void dispose() {
     city.dispose();
     uf.dispose();
-    term.dispose();
+    term.dispose();\n    planFilter.dispose();\n    providerFilter.dispose();
     super.dispose();
   }
 
