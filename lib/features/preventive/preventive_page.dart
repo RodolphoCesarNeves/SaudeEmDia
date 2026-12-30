@@ -134,7 +134,16 @@ class _PreventivePageState extends State<PreventivePage> {
   }
   Future<void> _edit(PreventiveRecord r) async {
     final title=TextEditingController(text:r.title), guidance=TextEditingController(text:r.guidance), place=TextEditingController(text:r.location??''), professional=TextEditingController(text:r.professional??'');
-    var date=DateTime(r.dueDate.year,r.dueDate.month,r.dueDate.day);\n    var time=TimeOfDay.fromDateTime(r.dueDate);\n    final acceptedPlans=r.acceptedHealthPlans.toSet();\n    var placeSuggestions=<PlaceSuggestion>[];\n    var placeSearchGeneration=0;\n    Future<void> searchPlaces(String value, void Function(void Function()) setD) async {\n      final generation=++placeSearchGeneration;\n      if(value.trim().length<3){setD(()=>placeSuggestions=[]);return;}\n      try { final found=await PlacesSuggestionService().suggest(value); if(generation==placeSearchGeneration)setD(()=>placeSuggestions=found); } catch (_) { if(generation==placeSearchGeneration)setD(()=>placeSuggestions=[]); }\n    }
+    var date=DateTime(r.dueDate.year,r.dueDate.month,r.dueDate.day);
+    var time=TimeOfDay.fromDateTime(r.dueDate);
+    final acceptedPlans=r.acceptedHealthPlans.toSet();
+    var placeSuggestions=<PlaceSuggestion>[];
+    var placeSearchGeneration=0;
+    Future<void> searchPlaces(String value, void Function(void Function()) setD) async {
+      final generation=++placeSearchGeneration;
+      if(value.trim().length<3){setD(()=>placeSuggestions=[]);return;}
+      try { final found=await PlacesSuggestionService().suggest(value); if(generation==placeSearchGeneration)setD(()=>placeSuggestions=found); } catch (_) { if(generation==placeSearchGeneration)setD(()=>placeSuggestions=[]); }
+    }
     final ok=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setD)=>AlertDialog(title:const Text('Editar registro'),content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
       TextField(controller:title,decoration:const InputDecoration(labelText:'Exame ou consulta')),
       TextField(controller:guidance,decoration:const InputDecoration(labelText:'Orientação'),maxLines:3),
@@ -146,7 +155,9 @@ class _PreventivePageState extends State<PreventivePage> {
   }
   Future<void> _addManual() async {
     final title=TextEditingController(), guidance=TextEditingController(), place=TextEditingController(), professional=TextEditingController();
-    var date=DateTime(selectedYear,DateTime.now().month,DateTime.now().day);var time=const TimeOfDay(hour:9,minute:0);var category='Exame';\n    final acceptedPlans=<String>{}; var placeSuggestions=<PlaceSuggestion>[]; var placeSearchGeneration=0;\n    Future<void> searchPlaces(String value, void Function(void Function()) setD) async { final generation=++placeSearchGeneration; if(value.trim().length<3){setD(()=>placeSuggestions=[]);return;} try{final found=await PlacesSuggestionService().suggest(value);if(generation==placeSearchGeneration)setD(()=>placeSuggestions=found);}catch(_){if(generation==placeSearchGeneration)setD(()=>placeSuggestions=[]);} }
+    var date=DateTime(selectedYear,DateTime.now().month,DateTime.now().day);var time=const TimeOfDay(hour:9,minute:0);var category='Exame';
+    final acceptedPlans=<String>{}; var placeSuggestions=<PlaceSuggestion>[]; var placeSearchGeneration=0;
+    Future<void> searchPlaces(String value, void Function(void Function()) setD) async { final generation=++placeSearchGeneration; if(value.trim().length<3){setD(()=>placeSuggestions=[]);return;} try{final found=await PlacesSuggestionService().suggest(value);if(generation==placeSearchGeneration)setD(()=>placeSuggestions=found);}catch(_){if(generation==placeSearchGeneration)setD(()=>placeSuggestions=[]);} }
     final ok=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setD)=>AlertDialog(title:const Text('Novo exame ou consulta'),content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
       TextField(controller:title,decoration:InputDecoration(labelText:category=='Vacina'?'Nome da vacina':'Nome')),
       DropdownButtonFormField<String>(initialValue:category,items:['Exame','Consulta','Vacina'].map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:(v)=>setD(()=>category=v??category)),
@@ -230,7 +241,8 @@ class _PreventivePageState extends State<PreventivePage> {
       const SizedBox(height:5),
       Row(children:[Icon(Icons.event,color:color,size:17),const SizedBox(width:6),Text('${r.dueDate.day.toString().padLeft(2,'0')}/${r.dueDate.month.toString().padLeft(2,'0')}/${r.dueDate.year} • ${r.dueDate.hour.toString().padLeft(2,'0')}:${r.dueDate.minute.toString().padLeft(2,'0')}'),const Spacer(),Container(padding:const EdgeInsets.symmetric(horizontal:9,vertical:4),decoration:BoxDecoration(color:color.withValues(alpha:.12),borderRadius:BorderRadius.circular(20)),child:Text(label,style:TextStyle(color:color,fontWeight:FontWeight.bold,fontSize:12)))]),
       if(r.guidance.isNotEmpty)Padding(padding:const EdgeInsets.only(top:7),child:Text(r.guidance,style:const TextStyle(fontSize:12,color:Colors.blueGrey))),
-      if(r.acceptedHealthPlans.isNotEmpty)Padding(padding:const EdgeInsets.only(top:5),child:Text('Planos informados: ${r.acceptedHealthPlans.join(', ')}',style:const TextStyle(fontSize:12,color:Colors.teal))),\n       if((r.professional??'').isNotEmpty|| (r.location??'').isNotEmpty)Padding(padding:const EdgeInsets.only(top:6),child:Text([r.professional,r.location].where((v)=>v!=null&&v.isNotEmpty).join(' • '),style:const TextStyle(fontSize:12))),
+      if(r.acceptedHealthPlans.isNotEmpty)Padding(padding:const EdgeInsets.only(top:5),child:Text('Planos informados: ${r.acceptedHealthPlans.join(', ')}',style:const TextStyle(fontSize:12,color:Colors.teal))),
+       if((r.professional??'').isNotEmpty|| (r.location??'').isNotEmpty)Padding(padding:const EdgeInsets.only(top:6),child:Text([r.professional,r.location].where((v)=>v!=null&&v.isNotEmpty).join(' • '),style:const TextStyle(fontSize:12))),
       Padding(padding:const EdgeInsets.only(top:5),child:Text('Fonte: ${r.source}',style:const TextStyle(fontSize:10,color:Colors.blueGrey))),
       Align(alignment:Alignment.centerRight,child:Wrap(spacing:0,children:[
         TextButton.icon(onPressed:()=>_schedulePreventiveRecord(r),icon:const Icon(Icons.calendar_month,size:16),label:const Text('Agendar')),
