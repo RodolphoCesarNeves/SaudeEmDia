@@ -50,6 +50,7 @@ class _ShellPageState extends State<ShellPage> {
     (Icons.medication_outlined, 'Medicamentos'),
     (Icons.biotech_outlined, 'Exames'),
     (Icons.vaccines_outlined, 'Vitaminas'),
+    (Icons.health_and_safety_outlined, 'Triagem'),
     (Icons.backup_outlined, 'Backup'),
   ];
 
