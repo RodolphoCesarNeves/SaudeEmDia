@@ -228,13 +228,6 @@ class _AgendaPageState extends State<AgendaPage> {
                   onChanged:(value)=>setD(()=>value==true?acceptedPlans.add(plan):acceptedPlans.remove(plan)),
                 )),
                 const Text('Confirme a cobertura com o consultório e a operadora.',style:TextStyle(fontSize:11,color:Colors.blueGrey)),
-                if(placeSuggestions.isNotEmpty) Container(
-                  constraints:const BoxConstraints(maxHeight:170),
-                  child:ListView.builder(shrinkWrap:true,itemCount:placeSuggestions.length,itemBuilder:(context,index){final item=placeSuggestions[index];return ListTile(dense:true,leading:const Icon(Icons.location_on_outlined),title:Text(item.name.isEmpty?item.displayName.split(',').first:item.name,maxLines:1,overflow:TextOverflow.ellipsis),subtitle:Text(item.displayName,maxLines:2,overflow:TextOverflow.ellipsis),onTap:(){place.text=item.displayName;setD(()=>placeSuggestions=[]);});}),
-                ),
-                const Align(alignment:Alignment.centerLeft,child:Text('Planos de saúde aceitos (opcional)',style:TextStyle(fontWeight:FontWeight.w600))),
-                ...['Unimed','Bradesco Saúde','SulAmérica','Amil','Hapvida','NotreDame Intermédica','CASSI','GEAP','Particular / sem convênio'].map((plan)=>CheckboxListTile(contentPadding:EdgeInsets.zero,dense:true,title:Text(plan),value:acceptedPlans.contains(plan),onChanged:(value)=>setD(()=>value==true?acceptedPlans.add(plan):acceptedPlans.remove(plan)))),
-                const Text('Informe apenas planos confirmados diretamente com o consultório.',style:TextStyle(fontSize:11,color:Colors.blueGrey)),
                 TextField(
                   controller: whatsapp,
                   keyboardType: TextInputType.phone,
