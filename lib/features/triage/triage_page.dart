@@ -85,7 +85,8 @@ class _TriagePageState extends State<TriagePage> {
   String _anonymizeText(String value) {
     var result = value;
     result = result.replaceAll(
-      RegExp(r'(?im)(nome|paciente|titular)\\s*[:\\-]\\s*[^\\r\\n]+'),
+      RegExp(r'(?im)(nome|paciente|titular)\\s*[:\\-]\\s*[^\\r
+]+'),
       r'$1: [REMOVIDO]',
     );
     result = result.replaceAll(
@@ -101,7 +102,8 @@ class _TriagePageState extends State<TriagePage> {
       '[DATA REMOVIDA]',
     );
     result = result.replaceAll(
-      RegExp(r'(?im)(endereço|endereco|rua|avenida|av\\.)\\s*[:\\-]?\\s*[^\\r\\n]+'),
+      RegExp(r'(?im)(endereço|endereco|rua|avenida|av\\.)\\s*[:\\-]?\\s*[^\\r
+]+'),
       '[ENDEREÇO REMOVIDO]',
     );
     return result;
