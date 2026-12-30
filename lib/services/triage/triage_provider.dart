@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'dart:io';
+import 'dart:io';\nimport 'dart:async';
 
 import 'package:http/http.dart' as http;
 
@@ -198,32 +198,60 @@ class TriageService {
 
   Future<TriageServiceResult> analyze(TriageRequest request) async {
     Object? lastError;
-    for(final provider in providers) {
+    for (final provider in providers) {
       try {
-        final response=await provider.analyze(request);
-        final result=TriageResult.fromJson(response.json);
+        final response = await _withRetry(() => provider.analyze(request));
+        final result = TriageResult.fromJson(response.json);
         logEvent?.call({
-          'providerUsed':response.provider,
-          'fallbackReason':null,
-          'timestamp':DateTime.now().toUtc().toIso8601String(),
+          'providerUsed': response.provider,
+          'fallbackReason': null,
+          'timestamp': DateTime.now().toUtc().toIso8601String(),
         });
-        return TriageServiceResult(result:result,provider:response.provider,latency:response.latency);
-      } catch(error) {
-        lastError=error;
+        return TriageServiceResult(
+          result: result,
+          provider: response.provider,
+          latency: response.latency,
+        );
+      } catch (error) {
+        lastError = error;
         logEvent?.call({
-          'providerUsed':provider.name,
-          'fallbackReason':_safeReason(error),
-          'timestamp':DateTime.now().toUtc().toIso8601String(),
+          'providerUsed': provider.name,
+          'fallbackReason': _safeReason(error),
+          'timestamp': DateTime.now().toUtc().toIso8601String(),
         });
       }
     }
-    final result=fallback.analyze(request);
+    final result = fallback.analyze(request);
     return TriageServiceResult(
-      result:result,
-      provider:'Fallback Local',
-      latency:Duration.zero,
-      fallbackReason:_safeReason(lastError??'Nenhum provedor configurado.'),
+      result: result,
+      provider: 'Fallback Local',
+      latency: Duration.zero,
+      fallbackReason: _safeReason(lastError ?? 'Nenhum provedor externo autorizado/configurado.'),
     );
+  }
+
+  Future<TriageProviderResponse> _withRetry(
+    Future<TriageProviderResponse> Function() operation,
+  ) async {
+    const retryable = 4;
+    for (var attempt = 0; ; attempt++) {
+      try {
+        return await operation();
+      } catch (error) {
+        final reason = error.toString().toLowerCase();
+        final shouldRetry = reason.contains('429') ||
+            reason.contains('quota') ||
+            reason.contains('resource_exhausted') ||
+            reason.contains('http 500') ||
+            reason.contains('http 502') ||
+            reason.contains('http 503') ||
+            reason.contains('http 504') ||
+            error is TimeoutException;
+        if (!shouldRetry || attempt >= retryable) rethrow;
+        final delaySeconds = 1 << attempt;
+        await Future<void>.delayed(Duration(seconds: delaySeconds));
+      }
+    }
   }
 
   String _safeReason(Object error) {
