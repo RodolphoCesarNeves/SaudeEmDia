@@ -71,8 +71,8 @@ class _TriagePageState extends State<TriagePage> {
     final image = await imagePicker.pickImage(
       source: source,
       imageQuality: 78,
-      maxWidth: 1600,
-      maxHeight: 1600,
+      maxWidth: 1024,
+      maxHeight: 1024,
     );
     if (image == null) return;
     final directory = await getTemporaryDirectory();
