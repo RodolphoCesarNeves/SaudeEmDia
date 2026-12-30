@@ -113,8 +113,8 @@ class _TriagePageState extends State<TriagePage> {
       return;
     }
     final preferences = await SharedPreferences.getInstance();
-    final geminiKey = preferences.getString('triage_gemini_api_key') ?? '';
-    final hfToken = preferences.getString('triage_huggingface_token') ?? '';
+    final geminiKey = allowExternal ? (preferences.getString('triage_gemini_api_key') ?? '') : '';
+    final hfToken = allowExternal ? (preferences.getString('triage_huggingface_token') ?? '') : '';
     setState(() {
       loading = true;
       error = null;
