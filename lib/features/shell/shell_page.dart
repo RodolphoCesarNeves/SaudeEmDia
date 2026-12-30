@@ -7,7 +7,7 @@ import '../favorites/favorites_page.dart';
 import '../medications/medication_history_page.dart';
 import '../exams/exam_results_page.dart';
 import '../supplements/supplements_page.dart';
-import '../backup/backup_page.dart';
+import '../backup/backup_page.dart';\nimport '../triage/triage_page.dart';
 
 class ShellPage extends StatefulWidget {
   const ShellPage({super.key});
@@ -36,7 +36,7 @@ class _ShellPageState extends State<ShellPage> {
     const MedicationHistoryPage(),
     const ExamResultsPage(),
     const SupplementsPage(),
-    BackupPage(onRestored: _onBackupRestored),
+    const TriagePage(),\n    BackupPage(onRestored: _onBackupRestored),
   ];
 
   static const destinations = <(IconData, String)>[
