@@ -167,7 +167,7 @@ class _AgendaPageState extends State<AgendaPage> {
     final doctor = TextEditingController(text: entry?.doctor ?? '');
     final whatsapp = TextEditingController(text: entry?.whatsapp ?? '');
     final phone = TextEditingController(text: entry?.phone ?? '');\n    final acceptedPlans=(entry == null ? <String>[] : ((entry.toJson()['acceptedHealthPlans'] as List?)?.whereType<String>().toList() ?? <String>[])).toSet();
-    var specialty = entry?.specialty ?? '';
+    var specialty = entry?.specialty ?? '';\n    final acceptedPlans = (entry?.acceptedHealthPlans ?? const <String>[]).toSet();
     var type = entry?.type ?? 'Consulta';
     final initial = entry?.date ?? DateTime.now().add(const Duration(days: 1));
     var date = DateTime(initial.year, initial.month, initial.day);
@@ -393,7 +393,7 @@ class _AgendaPageState extends State<AgendaPage> {
           Text('${e.type} • ${e.doctor}', style: const TextStyle(color: Colors.blueGrey)),
           if (e.specialty.isNotEmpty) Text('Especialidade: ${e.specialty}', style: const TextStyle(color: Colors.blueGrey)),
           if (e.whatsapp.isNotEmpty) Text('WhatsApp: ${e.whatsapp}', style: const TextStyle(color: Colors.blueGrey)),
-          if (e.phone.isNotEmpty) Text('Telefone: ${e.phone}', style: const TextStyle(color: Colors.blueGrey)),\n          if (e.acceptedHealthPlans.isNotEmpty) Text('Planos informados: ${e.acceptedHealthPlans.join(', ')}',style:const TextStyle(color:Colors.teal,fontSize:12)),
+          if (e.phone.isNotEmpty) Text('Telefone: ${e.phone}', style: const TextStyle(color: Colors.blueGrey)),\n          if (e.acceptedHealthPlans.isNotEmpty) Text('Planos informados: ${e.acceptedHealthPlans.join(', ')}',style:const TextStyle(color:Colors.teal,fontSize:12)),\n          if (e.acceptedHealthPlans.isNotEmpty) Text('Planos informados: ${e.acceptedHealthPlans.join(', ')}',style:const TextStyle(color:Colors.teal,fontSize:12)),
           Text(e.place, style: const TextStyle(color: Colors.blueGrey)),
           const SizedBox(height: 8),
           Row(
