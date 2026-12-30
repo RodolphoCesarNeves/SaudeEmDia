@@ -85,45 +85,54 @@ class _TriagePageState extends State<TriagePage> {
   String _anonymizeText(String value) {
     var result = value;
     result = result.replaceAll(
-      RegExp(r'(?im)(nome|paciente|titular)\\s*[:\\-]\\s*[^\\r
-]+'),
+      RegExp(r'(?im)(nome|paciente|titular)\s*[:\-]?\s*[^\r\n]+'),
       r'$1: [REMOVIDO]',
     );
     result = result.replaceAll(
-      RegExp(r'(?i)(cpf|rg)\\s*[:\\-]?\\s*[0-9.\\-/]{5,}'),
+      RegExp(r'(?i)(cpf|rg)\s*[:\-]?\s*[0-9.\-/]{5,}'),
       r'$1: [REMOVIDO]',
     );
     result = result.replaceAll(
-      RegExp(r'\\b\\d{3}\\.\\d{3}\\.\\d{3}-\\d{2}\\b'),
+      RegExp(r'\b\d{3}\.\d{3}\.\d{3}-\d{2}\b'),
       '[DOCUMENTO REMOVIDO]',
     );
     result = result.replaceAll(
-      RegExp(r'\\b\\d{2}/\\d{2}/\\d{4}\\b'),
+      RegExp(r'\b\d{2}/\d{2}/\d{4}\b'),
       '[DATA REMOVIDA]',
     );
     result = result.replaceAll(
-      RegExp(r'(?im)(endereço|endereco|rua|avenida|av\\.)\\s*[:\\-]?\\s*[^\\r
-]+'),
+      RegExp(r'(?im)(endereço|endereco|rua|avenida|av\.)\s*[:\-]?\s*[^\r\n]+'),
       '[ENDEREÇO REMOVIDO]',
     );
     return result;
   }
 
   Future<void> _analyze() async {
-    if (symptoms.text.trim().isEmpty && examText.text.trim().isEmpty && (photoPath == null || anonymize)) {
-      setState(() => error = 'Informe sintomas ou adicione um exame/foto.');
+    if (symptoms.text.trim().isEmpty && examText.text.trim().isEmpty &&
+        (photoPath == null || anonymize)) {
+      setState(() => error = 'Informe sintomas ou adicione um exame/foto. Para usar a foto externamente, desative a anonimização e revise o consentimento.');
       return;
     }
+
     final preferences = await SharedPreferences.getInstance();
-    final geminiKey = allowExternal ? (preferences.getString('triage_gemini_api_key') ?? '') : '';
-    final hfToken = allowExternal ? (preferences.getString('triage_huggingface_token') ?? '') : '';
+    final geminiKey = allowExternal
+        ? (preferences.getString('triage_gemini_api_key') ?? '')
+        : '';
+    final hfToken = allowExternal
+        ? (preferences.getString('triage_huggingface_token') ?? '')
+        : '';
+
     setState(() {
       loading = true;
       error = null;
       result = null;
     });
-    final report = anonymize ? _anonymizeText(examText.text) : examText.text;\n    final safeMedicationQuestion = anonymize ? _anonymizeText(medication.text) : medication.text;
-    // No conteúdo identificável é enviado sem uma confirmação explícita.
+
+    final report = anonymize ? _anonymizeText(examText.text) : examText.text;
+    final safeMedicationQuestion =
+        anonymize ? _anonymizeText(medication.text) : medication.text;
+
+    // PDF continua local; somente texto revisado pelo usuário é enviado.
     final request = TriageRequest(
       symptoms: anonymize ? _anonymizeText(symptoms.text) : symptoms.text,
       examType: examType,
@@ -134,9 +143,15 @@ class _TriagePageState extends State<TriagePage> {
       painScore: int.tryParse(pain.text) ?? 0,
       fever: fever,
     );
+
     final providers = <TriageProvider>[];
-    if (geminiKey.isNotEmpty) providers.add(GeminiTriageProvider(apiKey: geminiKey));
-    if (hfToken.isNotEmpty) providers.add(HuggingFaceTriageProvider(token: hfToken));
+    if (allowExternal && geminiKey.isNotEmpty) {
+      providers.add(GeminiTriageProvider(apiKey: geminiKey));
+    }
+    if (allowExternal && hfToken.isNotEmpty) {
+      providers.add(HuggingFaceTriageProvider(token: hfToken));
+    }
+
     final service = TriageService(
       providers: providers,
       logEvent: (event) {
@@ -144,6 +159,7 @@ class _TriagePageState extends State<TriagePage> {
         debugPrint('triage_event: $event');
       },
     );
+
     try {
       final completed = await service.analyze(request);
       if (mounted) setState(() => result = completed);
