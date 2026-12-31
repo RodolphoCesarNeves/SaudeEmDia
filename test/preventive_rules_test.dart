@@ -157,3 +157,41 @@ void main(){
     expect(restored.mentalHealthConditions,['Depressão']);
   });
 }
+
+  test('próstata gera uma única orientação de decisão compartilhada a partir dos 50 anos', () {
+    final now = DateTime.now();
+    final p = PreventiveProfile(
+      birthDate: DateTime(now.year - 50, 1, 1), sex: 'Masculino',
+      hasCervix: false, hasProstate: true,
+      firstDegreeColorectalHistory: false, firstDegreeProstateHistory: false,
+      firstDegreeBreastOvarianHistory: false, highRiskSkin: false,
+    );
+    final prostate = PreventiveRules.generate(p).where((r) => r.id == 'prostate_shared').toList();
+    expect(prostate, hasLength(1));
+    expect(prostate.single.specialty, 'Urologia');
+    expect(prostate.single.guidance, contains('não são exames obrigatórios ou anuais'));
+  });
+
+  test('histórico de câncer de próstata em familiar de primeiro grau antecipa avaliação para 45 anos', () {
+    final now = DateTime.now();
+    final p = PreventiveProfile(
+      birthDate: DateTime(now.year - 45, 1, 1), sex: 'Masculino',
+      hasCervix: false, hasProstate: true,
+      firstDegreeColorectalHistory: false, firstDegreeProstateHistory: true,
+      firstDegreeBreastOvarianHistory: false, highRiskSkin: false,
+    );
+    final prostate = PreventiveRules.generate(p).where((r) => r.id == 'prostate_shared');
+    expect(prostate, hasLength(1));
+    expect(prostate.single.guidance, contains('A partir de 45 anos'));
+  });
+
+  test('perfil sem próstata não recebe orientação urológica de rastreamento prostático', () {
+    final now = DateTime.now();
+    final p = PreventiveProfile(
+      birthDate: DateTime(now.year - 60, 1, 1), sex: 'Masculino',
+      hasCervix: false, hasProstate: false,
+      firstDegreeColorectalHistory: false, firstDegreeProstateHistory: true,
+      firstDegreeBreastOvarianHistory: false, highRiskSkin: false,
+    );
+    expect(PreventiveRules.generate(p).any((r) => r.id == 'prostate_shared'), isFalse);
+  });
