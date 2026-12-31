@@ -203,4 +203,4 @@ void main(){
     final profile = PreventiveProfile.fromJson(legacy);
     expect(profile.hasProstate, isTrue);
   });
-});
+}
