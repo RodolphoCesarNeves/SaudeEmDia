@@ -58,12 +58,11 @@ class _TriagePageState extends State<TriagePage> {
     final selected = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: const ['pdf'],
-      withData: false,
     );
-    if (selected == null || selected.files.single.path == null) return;
+    if (selected == null || selected.isEmpty || selected.first.path == null) return;
     setState(() {
-      pdfPath = selected.files.single.path;
-      pdfName = selected.files.single.name;
+      pdfPath = selected.first.path;
+      pdfName = selected.first.name;
     });
   }
 
@@ -85,11 +84,11 @@ class _TriagePageState extends State<TriagePage> {
   String _anonymizeText(String value) {
     var result = value;
     result = result.replaceAll(
-      RegExp(r'(?im)(nome|paciente|titular)\s*[:\-]?\s*[^\r\n]+'),
+      RegExp(r'(nome|paciente|titular)\s*[:\-]?\s*[^\r\n]+', caseSensitive: false, multiLine: true),
       r'$1: [REMOVIDO]',
     );
     result = result.replaceAll(
-      RegExp(r'(?i)(cpf|rg)\s*[:\-]?\s*[0-9.\-/]{5,}'),
+      RegExp(r'(cpf|rg)\s*[:\-]?\s*[0-9.\-/]{5,}', caseSensitive: false),
       r'$1: [REMOVIDO]',
     );
     result = result.replaceAll(
@@ -101,7 +100,7 @@ class _TriagePageState extends State<TriagePage> {
       '[DATA REMOVIDA]',
     );
     result = result.replaceAll(
-      RegExp(r'(?im)(endereço|endereco|rua|avenida|av\.)\s*[:\-]?\s*[^\r\n]+'),
+      RegExp(r'(endereço|endereco|rua|avenida|av\.)\s*[:\-]?\s*[^\r\n]+', caseSensitive: false, multiLine: true),
       '[ENDEREÇO REMOVIDO]',
     );
     return result;
