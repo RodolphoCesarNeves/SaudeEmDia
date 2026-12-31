@@ -242,7 +242,8 @@ class TriageService {
   Future<TriageProviderResponse> _withRetry(
     Future<TriageProviderResponse> Function() operation,
   ) async {
-    const retryable = 4;
+    // No máximo duas tentativas por provedor para evitar espera excessiva na tela.
+    const retryable = 1;
     for (var attempt = 0; ; attempt++) {
       try {
         return await operation();
