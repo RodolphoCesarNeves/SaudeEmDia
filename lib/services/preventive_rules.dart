@@ -13,8 +13,19 @@ class PreventiveRules {
       void add(String id,String title,String category,String guidance,String source,{int? month,String specialty=''}) {
         final date=DateTime(year,month??now.month,1);
         if(date.isBefore(DateTime(now.year,now.month,1)))return;
+        final resolvedSpecialty = specialty.isNotEmpty ? specialty :
+            id.startsWith('renal') ? 'Nefrologia / Clínica Médica' :
+            id.startsWith('oncology') ? 'Oncologia Clínica' :
+            id.startsWith('family_cancer') ? 'Oncologia / Genética Médica' :
+            id.startsWith('keratoconus') || id.startsWith('vision') ? 'Oftalmologia' :
+            id.startsWith('skin') ? 'Dermatologia' :
+            id.startsWith('breast') ? 'Mastologia / Genética Médica' :
+            id.startsWith('colorectal') ? 'Gastroenterologia / Coloproctologia' :
+            id.startsWith('cervix') ? 'Ginecologia' :
+            id.startsWith('mammogram') ? 'Mastologia / Radiologia' :
+            id.startsWith('bone') ? 'Endocrinologia / Reumatologia' : '';
         out.add(PreventiveRecord(id:'${id}_${year}',title:title,category:category,guidance:guidance,
-          source:source,year:year,dueDate:date,specialty:specialty));
+          source:source,year:year,dueDate:date,specialty:resolvedSpecialty));
       }
       if(age>=18) {
         add('primary_care','Consulta com médico de família / clínico geral — avaliação preventiva','Consulta',
