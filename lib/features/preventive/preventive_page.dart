@@ -124,9 +124,38 @@ class _PreventivePageState extends State<PreventivePage> {
     _reconcile(p,records);
     profile=p;await _save();
   }
+  DateTime _nextRecurrence(DateTime date, int interval, String unit) {
+    if (unit == 'dias') return date.add(Duration(days: interval));
+    if (unit == 'anos') {
+      final year = date.year + interval;
+      final day = date.day.clamp(1, DateTime(year, date.month + 1, 0).day);
+      return DateTime(year, date.month, day, date.hour, date.minute);
+    }
+    final monthIndex = date.year * 12 + date.month - 1 + interval;
+    final year = monthIndex ~/ 12;
+    final month = monthIndex % 12 + 1;
+    final day = date.day.clamp(1, DateTime(year, month + 1, 0).day);
+    return DateTime(year, month, day, date.hour, date.minute);
+  }
+
   Future<void> _changeStatus(PreventiveRecord r,PreventiveStatus s) async {
     final i=records.indexWhere((x)=>x.id==r.id);if(i<0)return;
-    records[i]=r.copyWith(status:s);await _save();
+    records[i]=r.copyWith(status:s);
+    if(s==PreventiveStatus.completed && r.repeatInterval>0) {
+      final exists=records.any((item)=>item.id=='${r.id}_next' && item.dueDate.isAfter(r.dueDate));
+      if(!exists) {
+        final nextDate=_nextRecurrence(r.dueDate,r.repeatInterval,r.repeatUnit);
+        records.add(PreventiveRecord(
+          id:'${r.id}_${nextDate.millisecondsSinceEpoch}',
+          title:r.title, category:r.category, guidance:r.guidance,
+          source:r.source, year:nextDate.year, dueDate:nextDate,
+          location:r.location, professional:r.professional,
+          specialty:r.specialty, acceptedHealthPlans:r.acceptedHealthPlans,
+          generated:false, repeatInterval:r.repeatInterval, repeatUnit:r.repeatUnit,
+        ));
+      }
+    }
+    await _save();
   }
   Future<void> _delete(PreventiveRecord r) async {
     final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Excluir registro?'),content:Text('Deseja excluir "${r.title}"?'),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancelar')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Excluir'))]));
@@ -136,6 +165,8 @@ class _PreventivePageState extends State<PreventivePage> {
     final title=TextEditingController(text:r.title), guidance=TextEditingController(text:r.guidance), place=TextEditingController(text:r.location??''), professional=TextEditingController(text:r.professional??'');
     var date=DateTime(r.dueDate.year,r.dueDate.month,r.dueDate.day);
     var time=TimeOfDay.fromDateTime(r.dueDate);
+    var repeatInterval=r.repeatInterval;
+    var repeatUnit=r.repeatUnit;
     final acceptedPlans=r.acceptedHealthPlans.toSet();
     var placeSuggestions=<PlaceSuggestion>[];
     var placeSearchGeneration=0;
@@ -153,10 +184,18 @@ class _PreventivePageState extends State<PreventivePage> {
        const Align(alignment:Alignment.centerLeft,child:Text('Planos de saúde aceitos (opcional)',style:TextStyle(fontWeight:FontWeight.w600))),
        ...['Unimed','Bradesco Saúde','SulAmérica','Amil','Hapvida','NotreDame Intermédica','CASSI','GEAP','Particular / sem convênio'].map((plan)=>CheckboxListTile(contentPadding:EdgeInsets.zero,dense:true,title:Text(plan),value:acceptedPlans.contains(plan),onChanged:(value)=>setD(()=>value==true?acceptedPlans.add(plan):acceptedPlans.remove(plan)))),
 
+      const Divider(),
+      StatefulBuilder(builder:(context,setRepeat)=>Column(children:[
+        SwitchListTile(contentPadding:EdgeInsets.zero,title:const Text('Repetir este registro'),subtitle:const Text('Criar a próxima ocorrência ao marcar como realizado.'),value:repeatInterval>0,onChanged:(v)=>setRepeat(()=>repeatInterval=v?(repeatInterval>0?repeatInterval:1):0)),
+        if(repeatInterval>0) Row(children:[
+          SizedBox(width:85,child:TextFormField(initialValue:'$repeatInterval',keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'A cada'),onChanged:(v)=>repeatInterval=(int.tryParse(v)??1).clamp(1,999).toInt())),
+          const SizedBox(width:12),Expanded(child:DropdownButtonFormField<String>(initialValue:repeatUnit,decoration:const InputDecoration(labelText:'Intervalo'),items:const [DropdownMenuItem(value:'dias',child:Text('Dias')),DropdownMenuItem(value:'meses',child:Text('Meses')),DropdownMenuItem(value:'anos',child:Text('Anos'))],onChanged:(v)=>setRepeat(()=>repeatUnit=v??repeatUnit))),
+        ]),
+      ])),
       TextButton.icon(onPressed:() async {final d=await showDatePicker(context:ctx,initialDate:date,firstDate:DateTime(2000),lastDate:DateTime(2100));if(d!=null)setD(()=>date=DateTime(d.year,d.month,d.day));},icon:const Icon(Icons.event),label:Text('${date.day}/${date.month}/${date.year}')),
        TextButton.icon(onPressed:() async {final picked=await showTimePicker(context:ctx,initialTime:time);if(picked!=null)setD(()=>time=picked);},icon:const Icon(Icons.schedule),label:Text('Horário: ${time.format(ctx)}')),
     ])),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancelar')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Salvar'))])));
-    if(ok==true){final i=records.indexWhere((x)=>x.id==r.id);records[i]=r.copyWith(title:title.text,guidance:guidance.text,dueDate:DateTime(date.year,date.month,date.day,time.hour,time.minute),location:place.text,professional:professional.text,acceptedHealthPlans:acceptedPlans.toList());await HealthPlanDirectory().saveEntry(name:title.text,location:place.text,acceptedHealthPlans:acceptedPlans.toList(),professional:professional.text,specialty:r.specialty);await _save();}
+    if(ok==true){final i=records.indexWhere((x)=>x.id==r.id);records[i]=r.copyWith(title:title.text,guidance:guidance.text,dueDate:DateTime(date.year,date.month,date.day,time.hour,time.minute),location:place.text,professional:professional.text,acceptedHealthPlans:acceptedPlans.toList(),repeatInterval:repeatInterval,repeatUnit:repeatUnit);await HealthPlanDirectory().saveEntry(name:title.text,location:place.text,acceptedHealthPlans:acceptedPlans.toList(),professional:professional.text,specialty:r.specialty);await _save();}
   }
   Future<void> _addManual() async {
     final title=TextEditingController();
@@ -166,6 +205,8 @@ class _PreventivePageState extends State<PreventivePage> {
     var date=DateTime(selectedYear,DateTime.now().month,DateTime.now().day);
     var time=const TimeOfDay(hour:9,minute:0);
     var category='Exame';
+    var repeatInterval=0;
+    var repeatUnit='meses';
     final acceptedPlans=<String>{};
     var placeSuggestions=<PlaceSuggestion>[];
     var placeSearchGeneration=0;
@@ -229,6 +270,12 @@ class _PreventivePageState extends State<PreventivePage> {
                   onChanged:(value)=>setD(()=>value==true?acceptedPlans.add(plan):acceptedPlans.remove(plan)),
                 ),
               ),
+              const Divider(),
+              SwitchListTile(contentPadding:EdgeInsets.zero,title:const Text('Repetir este registro'),subtitle:const Text('Criar a próxima ocorrência ao marcar como realizado.'),value:repeatInterval>0,onChanged:(v)=>setD(()=>repeatInterval=v?(repeatInterval>0?repeatInterval:1):0)),
+              if(repeatInterval>0) Row(children:[
+                SizedBox(width:85,child:TextFormField(initialValue:'1',keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'A cada'),onChanged:(v)=>repeatInterval=(int.tryParse(v)??1).clamp(1,999).toInt())),
+                const SizedBox(width:12),Expanded(child:DropdownButtonFormField<String>(initialValue:repeatUnit,decoration:const InputDecoration(labelText:'Intervalo'),items:const [DropdownMenuItem(value:'dias',child:Text('Dias')),DropdownMenuItem(value:'meses',child:Text('Meses')),DropdownMenuItem(value:'anos',child:Text('Anos'))],onChanged:(v)=>setD(()=>repeatUnit=v??repeatUnit))),
+              ]),
               TextButton.icon(
                 onPressed:() async {
                   final d=await showDatePicker(context:ctx,initialDate:date,firstDate:DateTime(2000),lastDate:DateTime(2100));
@@ -268,6 +315,8 @@ class _PreventivePageState extends State<PreventivePage> {
         professional:professional.text,
         acceptedHealthPlans:acceptedPlans.toList(),
         generated:false,
+        repeatInterval:repeatInterval,
+        repeatUnit:repeatUnit,
       ));
       await HealthPlanDirectory().saveEntry(
         name:title.text,
@@ -350,6 +399,7 @@ class _PreventivePageState extends State<PreventivePage> {
       Padding(padding:const EdgeInsets.only(top:3),child:Text('Especialidade indicada: ${r.specialty.isNotEmpty ? r.specialty : _specialtyFor(r)}',style:const TextStyle(fontSize:12,fontWeight:FontWeight.w600,color:Color(0xFF087F8C)))),
       const SizedBox(height:5),
       Row(children:[Icon(Icons.event,color:color,size:17),const SizedBox(width:6),Text('${r.dueDate.day.toString().padLeft(2,'0')}/${r.dueDate.month.toString().padLeft(2,'0')}/${r.dueDate.year} • ${r.dueDate.hour.toString().padLeft(2,'0')}:${r.dueDate.minute.toString().padLeft(2,'0')}'),const Spacer(),Container(padding:const EdgeInsets.symmetric(horizontal:9,vertical:4),decoration:BoxDecoration(color:color.withValues(alpha:.12),borderRadius:BorderRadius.circular(20)),child:Text(label,style:TextStyle(color:color,fontWeight:FontWeight.bold,fontSize:12)))]),
+      if(r.repeatInterval>0)Padding(padding:const EdgeInsets.only(top:5),child:Text('Recorrência: a cada ${r.repeatInterval} ${r.repeatUnit}',style:const TextStyle(fontSize:12,color:Colors.teal))),
       if(r.guidance.isNotEmpty)Padding(padding:const EdgeInsets.only(top:7),child:Text(r.guidance,style:const TextStyle(fontSize:12,color:Colors.blueGrey))),
       if(r.acceptedHealthPlans.isNotEmpty)Padding(padding:const EdgeInsets.only(top:5),child:Text('Planos informados: ${r.acceptedHealthPlans.join(', ')}',style:const TextStyle(fontSize:12,color:Colors.teal))),
        if((r.professional??'').isNotEmpty|| (r.location??'').isNotEmpty)Padding(padding:const EdgeInsets.only(top:6),child:Text([r.professional,r.location].where((v)=>v!=null&&v.isNotEmpty).join(' • '),style:const TextStyle(fontSize:12))),
