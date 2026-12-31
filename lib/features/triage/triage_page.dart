@@ -129,6 +129,23 @@ class _TriagePageState extends State<TriagePage> {
         ? (preferences.getString('triage_huggingface_token') ?? '')
         : '';
 
+    if (!allowExternal) {
+      if (!mounted) return;
+      setState(() {
+        error = 'A análise por IA está desativada porque o envio a provedores externos não foi autorizado. Ative “Autorizo envio do conteúdo para provedores externos” para usar um provedor configurado. Sem essa autorização, somente a triagem local básica é executada e não interpreta fotos ou laudos.';
+        loading = false;
+      });
+      return;
+    }
+    if (geminiKey.isEmpty && hfToken.isEmpty) {
+      if (!mounted) return;
+      setState(() {
+        error = 'Nenhum provedor de IA está configurado. Autorizar o envio não basta: configure uma credencial válida do Gemini ou Hugging Face nas configurações de triagem. Não foi enviado conteúdo para serviços externos.';
+        loading = false;
+      });
+      return;
+    }
+
     final report = anonymize ? _anonymizeText(examText.text) : examText.text;
     final safeMedicationQuestion =
         anonymize ? _anonymizeText(medication.text) : medication.text;
