@@ -194,4 +194,13 @@ void main(){
       firstDegreeBreastOvarianHistory: false, highRiskSkin: false,
     );
     expect(PreventiveRules.generate(p).any((r) => r.id == 'prostate_shared'), isFalse);
+  
+  test('perfil masculino legado sem campo hasProstate recupera presença prostática', () {
+    final legacy = <String, dynamic>{
+      'birthDate': DateTime(1970, 1, 1).toIso8601String(),
+      'sex': 'Masculino',
+    };
+    final profile = PreventiveProfile.fromJson(legacy);
+    expect(profile.hasProstate, isTrue);
   });
+});
