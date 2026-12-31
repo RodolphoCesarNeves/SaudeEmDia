@@ -7,17 +7,19 @@ class PreventiveRules {
   static List<PreventiveRecord> generate(PreventiveProfile profile,{int yearsAhead=10}) {
     final now=DateTime.now(); final out=<PreventiveRecord>[];
     for(var year=now.year;year<=now.year+yearsAhead;year++){
-      final age=year-profile.birthDate.year;
-      void add(String id,String title,String category,String guidance,String source,{int? month}) {
+      final referenceDate = DateTime(year, now.month, now.day);
+      final birthdayThisYear = DateTime(year, profile.birthDate.month, profile.birthDate.day);
+      final age = year - profile.birthDate.year - (referenceDate.isBefore(birthdayThisYear) ? 1 : 0);
+      void add(String id,String title,String category,String guidance,String source,{int? month,String specialty=''}) {
         final date=DateTime(year,month??now.month,1);
         if(date.isBefore(DateTime(now.year,now.month,1)))return;
         out.add(PreventiveRecord(id:'${id}_${year}',title:title,category:category,guidance:guidance,
-          source:source,year:year,dueDate:date));
+          source:source,year:year,dueDate:date,specialty:specialty));
       }
       if(age>=18) {
-        add('primary_care','Consulta de avaliação preventiva','Consulta',
-          'Converse com a equipe de saúde sobre pressão arterial, vacinação, histórico e exames realmente indicados. Não há pacote universal anual de hemograma, glicemia ou colesterol.',
-          'Ministério da Saúde — cuidado individualizado');
+        add('primary_care','Consulta com médico de família / clínico geral — avaliação preventiva','Consulta',
+          'Avaliação de pressão arterial, vacinação, histórico pessoal e familiar e definição individual dos exames necessários. Não é um pacote automático de exames.',
+          'Ministério da Saúde — cuidado individualizado',specialty:'Medicina de Família e Comunidade / Clínica Médica');
       }
       if(age>=18 && age<40 && year%2==0) {
         add('vision','Avaliação oftalmológica (se indicada)','Consulta',
@@ -78,15 +80,13 @@ class PreventiveRules {
           'SUS recomenda rastreamento populacional bienal entre 50 e 74 anos. Risco elevado, sintomas ou histórico familiar exigem avaliação individual e podem alterar a conduta.',
           'Ministério da Saúde / Nota Técnica 626/2025.');
       }
-      if(profile.hasProstate && age>=50) {
-        add('prostate_shared','Conversar sobre riscos e benefícios do PSA','Consulta',
-          'Não é exame anual obrigatório. O Ministério da Saúde não recomenda rastreamento populacional indiscriminado; a decisão deve ser compartilhada após explicar benefícios, riscos e histórico familiar.',
-          'Ministério da Saúde — PCDT Adenocarcinoma de Próstata (2026).');
-      }
-      if(profile.firstDegreeProstateHistory && profile.hasProstate && age>=45) {
-        add('prostate_family','Avaliação individual de risco prostático','Consulta',
-          'Histórico familiar em parente de primeiro grau é fator de risco. Procure avaliação individual; não iniciar PSA automaticamente.',
-          'Ministério da Saúde — PCDT Adenocarcinoma de Próstata (2026).');
+      // Uma única orientação para decisão compartilhada; não criar PSA/toque anual automático.
+      final prostateAgeThreshold = profile.firstDegreeProstateHistory ? 45 : 50;
+      if(profile.hasProstate && age>=prostateAgeThreshold && year==now.year) {
+        add('prostate_shared','Consulta com urologista — avaliar risco de câncer de próstata','Consulta',
+          'A partir de '+prostateAgeThreshold.toString()+' anos, converse com urologista sobre histórico familiar, sintomas, benefícios e riscos da detecção precoce. O Ministério da Saúde não recomenda rastreamento populacional indiscriminado. PSA (antígeno prostático específico) e toque retal não são exames obrigatórios ou anuais: só devem ser considerados após decisão compartilhada e avaliação clínica. Se houver sintomas urinários, procure avaliação sem aguardar idade de rastreamento.',
+          'Ministério da Saúde / INCA — PCDT Adenocarcinoma de Próstata e orientação de detecção precoce.',
+          specialty:'Urologia');
       }
       if(age>=65 && (year-(profile.birthDate.year+65))%2==0) {
         add('bone','Avaliar necessidade de densitometria óssea','Consulta',
