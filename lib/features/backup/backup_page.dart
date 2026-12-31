@@ -1,8 +1,11 @@
 import 'dart:convert';
 import 'dart:typed_data';
+import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../services/backup_service.dart';
 
@@ -17,6 +20,40 @@ class BackupPage extends StatefulWidget {
 class _BackupPageState extends State<BackupPage> {
   final _service = BackupService();
   bool _working = false;
+  static const _syncPathKey = 'backup_sync_file_path';
+
+  Future<File?> _savedSyncFile() async {
+    final prefs = await SharedPreferences.getInstance();
+    final path = prefs.getString(_syncPathKey);
+    if (path == null || path.isEmpty) return null;
+    final file = File(path);
+    return await file.exists() ? file : null;
+  }
+
+  Future<void> _rememberSyncFile(Uint8List bytes, String name) async {
+    final directory = await getApplicationDocumentsDirectory();
+    final safeName = name.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
+    final file = File('${directory.path}/sync_backup_$safeName');
+    await file.writeAsBytes(bytes, flush: true);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_syncPathKey, file.path);
+  }
+
+  Future<void> _chooseSyncFile() async {
+    final selected = await FilePicker.pickFile(
+      dialogTitle: 'Selecionar arquivo para sincronização',
+      type: FileType.custom,
+      allowedExtensions: const ['json'],
+    );
+    if (selected == null || !mounted) return;
+    try {
+      final bytes = await selected.readAsBytes();
+      await _rememberSyncFile(bytes, selected.name);
+      if (mounted) _message('Arquivo de sincronização atualizado: ${selected.name}');
+    } catch (error) {
+      if (mounted) _message('Não foi possível guardar o arquivo: $error', error: true);
+    }
+  }
 
   Future<void> _export() async {
     setState(() => _working = true);
@@ -47,16 +84,21 @@ class _BackupPageState extends State<BackupPage> {
   }
 
   Future<void> _import({required bool merge}) async {
-    final selected = await FilePicker.pickFile(
-      dialogTitle: 'Selecionar backup do Saúde em Dia',
-      type: FileType.custom,
-      allowedExtensions: const ['json'],
-    );
-    if (!mounted || selected == null) return;
+    PlatformFile? selected;
+    File? savedFile;
+    if (merge) savedFile = await _savedSyncFile();
+    if (savedFile == null) {
+      selected = await FilePicker.pickFile(
+        dialogTitle: 'Selecionar backup do Saúde em Dia',
+        type: FileType.custom,
+        allowedExtensions: const ['json'],
+      );
+      if (!mounted || selected == null) return;
+    }
 
     Uint8List bytes;
     try {
-      bytes = await selected.readAsBytes();
+      bytes = savedFile != null ? await savedFile.readAsBytes() : await selected!.readAsBytes();
     } catch (error) {
       if (!mounted) return;
       _message('Não foi possível ler o arquivo selecionado: $error', error: true);
@@ -88,6 +130,9 @@ class _BackupPageState extends State<BackupPage> {
     setState(() => _working = true);
     try {
       final count = await _service.restoreBackupJson(utf8.decode(bytes), merge: merge);
+      if (savedFile == null && selected != null) {
+        await _rememberSyncFile(bytes, selected.name);
+      }
       if (!mounted) return;
       widget.onRestored();
       _message(
@@ -190,6 +235,11 @@ class _BackupPageState extends State<BackupPage> {
                 color: const Color(0xFF18794E),
                 onPressed: _working ? null : () => _import(merge: true),
                 outlined: true,
+              ),
+              TextButton.icon(
+                onPressed: _working ? null : _chooseSyncFile,
+                icon: const Icon(Icons.folder_open_outlined),
+                label: const Text('Escolher outro arquivo de sincronização'),
               ),
               const SizedBox(height: 18),
               Container(
