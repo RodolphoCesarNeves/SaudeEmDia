@@ -169,6 +169,54 @@ class TriageProviderException implements Exception {
   @override String toString()=>message;
 }
 
+class BackendTriageProvider implements TriageProvider {
+  static const endpoint = 'https://saude-em-dia-ai-api.meujardim-ai.workers.dev';
+  final http.Client client;
+  final Duration timeout;
+
+  BackendTriageProvider({http.Client? client, this.timeout = const Duration(seconds: 55)})
+      : client = client ?? http.Client();
+
+  @override
+  String get name => 'SaúdeEmDia API (Gemini / Hugging Face)';
+
+  @override
+  Future<TriageProviderResponse> analyze(TriageRequest request) async {
+    final stopwatch = Stopwatch()..start();
+    final response = await client
+        .post(
+          Uri.parse('$endpoint/v1/triage'),
+          headers: const {'content-type': 'application/json'},
+          body: jsonEncode({
+            'symptoms': request.symptoms,
+            'examType': request.examType,
+            'examText': request.examText,
+            'medicationQuestion': request.medicationQuestion ?? '',
+            'evolutionHours': request.evolutionHours,
+            'painScore': request.painScore,
+            'fever': request.fever,
+          }),
+        )
+        .timeout(timeout);
+    stopwatch.stop();
+
+    if (response.statusCode != 200) {
+      throw TriageProviderException('Backend indisponível (HTTP ${response.statusCode}).');
+    }
+
+    final decoded = jsonDecode(response.body);
+    if (decoded is! Map<String, dynamic>) {
+      throw const TriageProviderException('Resposta inválida do backend.');
+    }
+    final provider = decoded['provider']?.toString() ?? 'Provedor externo';
+    final result = decoded['result'];
+    if (result is! Map<String, dynamic>) {
+      throw const TriageProviderException('Resposta de triagem ausente no backend.');
+    }
+    return TriageProviderResponse(result, provider, stopwatch.elapsed);
+  }
+}
+
 class LocalTriageFallback {
   TriageResult analyze(TriageRequest request) {
     final normalized=request.symptoms.toLowerCase();
