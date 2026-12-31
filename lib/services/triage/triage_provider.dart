@@ -113,8 +113,8 @@ Pergunta informativa sobre medicamento: ${request.medicationQuestion ?? ''}
     final candidates = decoded is Map ? decoded['candidates'] : null;
     final candidate = candidates is List && candidates.isNotEmpty ? candidates.first : null;
     final content = candidate is Map ? candidate['content'] : null;
-    final parts = content is Map ? content['parts'] : null;
-    final firstPart = parts is List && parts.isNotEmpty ? parts.first : null;
+    final contentParts = content is Map ? content['parts'] : null;
+    final firstPart = contentParts is List && contentParts.isNotEmpty ? contentParts.first : null;
     final text = firstPart is Map ? firstPart['text'] : null;
     if(text is! String) throw const TriageProviderException('Resposta Gemini sem conteúdo JSON.');
     final parsed=jsonDecode(text);
