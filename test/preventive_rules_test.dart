@@ -165,7 +165,7 @@ void main(){
       firstDegreeColorectalHistory: false, firstDegreeProstateHistory: false,
       firstDegreeBreastOvarianHistory: false, highRiskSkin: false,
     );
-    final prostate = PreventiveRules.generate(p).where((r) => r.id == 'prostate_shared').toList();
+    final prostate = PreventiveRules.generate(p).where((r) => r.id.startsWith('prostate_shared')).toList();
     expect(prostate, hasLength(1));
     expect(prostate.single.specialty, 'Urologia');
     expect(prostate.single.guidance, contains('não são exames obrigatórios ou anuais'));
@@ -179,7 +179,7 @@ void main(){
       firstDegreeColorectalHistory: false, firstDegreeProstateHistory: true,
       firstDegreeBreastOvarianHistory: false, highRiskSkin: false,
     );
-    final prostate = PreventiveRules.generate(p).where((r) => r.id == 'prostate_shared');
+    final prostate = PreventiveRules.generate(p).where((r) => r.id.startsWith('prostate_shared'));
     expect(prostate, hasLength(1));
     expect(prostate.single.guidance, contains('A partir de 45 anos'));
   });
