@@ -20,6 +20,8 @@ class _TriagePageState extends State<TriagePage> {
   final evolution = TextEditingController();
   final pain = TextEditingController(text: '0');
   final examText = TextEditingController();
+  final geminiKeyController = TextEditingController();
+  final huggingFaceTokenController = TextEditingController();
   final imagePicker = ImagePicker();
   String examType = 'Outro';
   String? pdfPath;
@@ -45,12 +47,38 @@ class _TriagePageState extends State<TriagePage> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    _loadProviderCredentials();
+  }
+
+  Future<void> _loadProviderCredentials() async {
+    final preferences = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    geminiKeyController.text = preferences.getString('triage_gemini_api_key') ?? '';
+    huggingFaceTokenController.text = preferences.getString('triage_huggingface_token') ?? '';
+    setState(() {});
+  }
+
+  Future<void> _saveProviderCredentials() async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString('triage_gemini_api_key', geminiKeyController.text.trim());
+    await preferences.setString('triage_huggingface_token', huggingFaceTokenController.text.trim());
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Configuração dos provedores salva neste aparelho.')),
+    );
+  }
+
+  @override
   void dispose() {
     symptoms.dispose();
     medication.dispose();
     evolution.dispose();
     pain.dispose();
     examText.dispose();
+    geminiKeyController.dispose();
+    huggingFaceTokenController.dispose();
     super.dispose();
   }
 
@@ -146,12 +174,8 @@ class _TriagePageState extends State<TriagePage> {
     });
 
     final preferences = await SharedPreferences.getInstance();
-    final geminiKey = allowExternal
-        ? (preferences.getString('triage_gemini_api_key') ?? '')
-        : '';
-    final hfToken = allowExternal
-        ? (preferences.getString('triage_huggingface_token') ?? '')
-        : '';
+    final geminiKey = allowExternal ? geminiKeyController.text.trim() : '';
+    final hfToken = allowExternal ? huggingFaceTokenController.text.trim() : '';
 
     final report = anonymize ? _anonymizeText(examText.text) : examText.text;
     final safeMedicationQuestion =
@@ -175,6 +199,14 @@ class _TriagePageState extends State<TriagePage> {
     }
     if (allowExternal && hfToken.isNotEmpty) {
       providers.add(HuggingFaceTriageProvider(token: hfToken));
+    }
+
+    if (allowExternal && providers.isEmpty) {
+      if (mounted) setState(() {
+        error = 'Envio externo autorizado, mas nenhum provedor está configurado. Informe uma chave Gemini ou token Hugging Face abaixo e salve a configuração.';
+      });
+      if (mounted) setState(() => loading = false);
+      return;
     }
 
     final service = TriageService(
@@ -325,6 +357,34 @@ class _TriagePageState extends State<TriagePage> {
               icon: const Icon(Icons.delete_sweep_outlined),
               label: const Text('Limpar todos os dados'),
             ),
+          ),
+          TextField(
+            controller: geminiKeyController,
+            obscureText: true,
+            decoration: const InputDecoration(
+              labelText: 'Chave da API Gemini (opcional)',
+              helperText: 'Necessária para usar a análise externa Gemini.',
+            ),
+          ),
+          TextField(
+            controller: huggingFaceTokenController,
+            obscureText: true,
+            decoration: const InputDecoration(
+              labelText: 'Token Hugging Face (opcional)',
+              helperText: 'Alternativa ao Gemini; requer acesso ao modelo configurado.',
+            ),
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: _saveProviderCredentials,
+              icon: const Icon(Icons.save_outlined),
+              label: const Text('Salvar configuração dos provedores'),
+            ),
+          ),
+          const Text(
+            'As credenciais são guardadas localmente nas preferências do aplicativo. Não compartilhe o aparelho desbloqueado.',
+            style: TextStyle(fontSize: 11, color: Colors.blueGrey),
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
