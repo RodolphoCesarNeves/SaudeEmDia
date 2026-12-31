@@ -233,6 +233,7 @@ Vulvoscopia
 Histeroscopia diagnóstica
 Histerossalpingografia
 Espermograma
+Toque retal (exame digital da próstata)
 Urofluxometria
 Estudo urodinâmico
 Cistoscopia
