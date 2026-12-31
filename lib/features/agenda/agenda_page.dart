@@ -26,6 +26,9 @@ class _Entry {
   List<String> acceptedHealthPlans;
   DateTime date;
   AppointmentState state;
+  int repeatInterval;
+  String repeatUnit;
+  String seriesId;
 
   _Entry({
     required this.id,
@@ -39,7 +42,10 @@ class _Entry {
     this.acceptedHealthPlans = const [],
     required this.date,
     required this.state,
-  });
+    this.repeatInterval = 0,
+    this.repeatUnit = 'meses',
+    String? seriesId,
+  }) : seriesId = seriesId ?? id;
 
   Map<String, dynamic> toJson() => {
     'id': id,
@@ -53,6 +59,9 @@ class _Entry {
     'acceptedHealthPlans': acceptedHealthPlans,
     'date': date.toIso8601String(),
     'state': state.name,
+    'repeatInterval': repeatInterval,
+    'repeatUnit': repeatUnit,
+    'seriesId': seriesId,
   };
 
   factory _Entry.fromJson(Map<String, dynamic> json) => _Entry(
@@ -67,6 +76,9 @@ class _Entry {
     acceptedHealthPlans: (json['acceptedHealthPlans'] as List?)
         ?.whereType<String>().toList() ?? const [],
     date: parseAppointmentDate(json['date']),
+    repeatInterval: (json['repeatInterval'] as num?)?.toInt() ?? 0,
+    repeatUnit: json['repeatUnit'] as String? ?? 'meses',
+    seriesId: json['seriesId'] as String?,
     state: AppointmentState.values.firstWhere(
       (value) => value.name == json['state'],
       orElse: () => AppointmentState.planned,
@@ -179,6 +191,9 @@ class _AgendaPageState extends State<AgendaPage> {
     final initial = entry?.date ?? DateTime.now().add(const Duration(days: 1));
     var date = DateTime(initial.year, initial.month, initial.day);
     var time = TimeOfDay.fromDateTime(initial);
+    var repeatInterval = entry?.repeatInterval ?? 0;
+    var repeatUnit = entry?.repeatUnit ?? 'meses';
+    final repeatController = TextEditingController(text: repeatInterval > 0 ? '$repeatInterval' : '1');
     var placeSuggestions=<PlaceSuggestion>[];
     var placeSearchGeneration=0;
     Future<void> searchPlaces(String value, void Function(void Function()) setD) async { final generation=++placeSearchGeneration; if(value.trim().length<3){setD(()=>placeSuggestions=[]);return;} try {final found=await PlacesSuggestionService().suggest(value);if(generation==placeSearchGeneration)setD(()=>placeSuggestions=found);} catch (_) {if(generation==placeSearchGeneration)setD(()=>placeSuggestions=[]);} }
@@ -262,6 +277,34 @@ class _AgendaPageState extends State<AgendaPage> {
                     '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}',
                   ),
                 ),
+                const Divider(),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Repetir compromisso'),
+                  subtitle: const Text('Criar o próximo compromisso quando este for marcado como realizado.'),
+                  value: repeatInterval > 0,
+                  onChanged: (enabled) => setD(() => repeatInterval = enabled ? (int.tryParse(repeatController.text) ?? 1).clamp(1, 999).toInt() : 0),
+                ),
+                if (repeatInterval > 0)
+                  Row(children: [
+                    SizedBox(width: 90, child: TextField(
+                      controller: repeatController,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(labelText: 'A cada'),
+                      onChanged: (v) => setD(() => repeatInterval = (int.tryParse(v) ?? 1).clamp(1, 999).toInt()),
+                    )),
+                    const SizedBox(width: 12),
+                    Expanded(child: DropdownButtonFormField<String>(
+                      initialValue: repeatUnit,
+                      decoration: const InputDecoration(labelText: 'Intervalo'),
+                      items: const [
+                        DropdownMenuItem(value: 'dias', child: Text('Dias')),
+                        DropdownMenuItem(value: 'meses', child: Text('Meses')),
+                        DropdownMenuItem(value: 'anos', child: Text('Anos')),
+                      ],
+                      onChanged: (v) => setD(() => repeatUnit = v ?? repeatUnit),
+                    )),
+                  ]),
                 TextButton.icon(
                   onPressed: () async {
                     final selected = await showTimePicker(
@@ -304,6 +347,8 @@ class _AgendaPageState extends State<AgendaPage> {
           acceptedHealthPlans: acceptedPlans.toList(),
           date: DateTime(date.year, date.month, date.day, time.hour, time.minute),
           state: AppointmentState.planned,
+          repeatInterval: repeatInterval,
+          repeatUnit: repeatUnit,
         ));
       } else {
         entry
@@ -315,11 +360,48 @@ class _AgendaPageState extends State<AgendaPage> {
           ..whatsapp = whatsapp.text.trim()
           ..phone = phone.text.trim()
           ..acceptedHealthPlans = acceptedPlans.toList()
-          ..date = DateTime(date.year, date.month, date.day, time.hour, time.minute);
+          ..date = DateTime(date.year, date.month, date.day, time.hour, time.minute)
+          ..repeatInterval = repeatInterval
+          ..repeatUnit = repeatUnit;
       }
       await HealthPlanDirectory().saveEntry(name:name.text,location:place.text,acceptedHealthPlans:acceptedPlans.toList(),professional:doctor.text,specialty:specialty);
       await _save();
     }
+  }
+
+  Future<void> _complete(_Entry entry) async {
+    setState(() => entry.state = AppointmentState.completed);
+    if (entry.repeatInterval > 0) {
+      final alreadyCreated = entries.any((item) =>
+          item.seriesId == entry.seriesId &&
+          item.id != entry.id &&
+          item.date.isAfter(entry.date) &&
+          item.state == AppointmentState.planned);
+      if (!alreadyCreated) {
+        final nextDate = entry.repeatUnit == 'dias'
+            ? entry.date.add(Duration(days: entry.repeatInterval))
+            : entry.repeatUnit == 'anos'
+                ? DateTime(entry.date.year + entry.repeatInterval, entry.date.month, entry.date.day, entry.date.hour, entry.date.minute)
+                : DateTime(entry.date.year, entry.date.month + entry.repeatInterval, entry.date.day, entry.date.hour, entry.date.minute);
+        entries.add(_Entry(
+          id: DateTime.now().microsecondsSinceEpoch.toString(),
+          seriesId: entry.seriesId,
+          name: entry.name,
+          type: entry.type,
+          place: entry.place,
+          doctor: entry.doctor,
+          specialty: entry.specialty,
+          whatsapp: entry.whatsapp,
+          phone: entry.phone,
+          acceptedHealthPlans: entry.acceptedHealthPlans,
+          date: nextDate,
+          state: AppointmentState.planned,
+          repeatInterval: entry.repeatInterval,
+          repeatUnit: entry.repeatUnit,
+        ));
+      }
+    }
+    await _save();
   }
 
   Future<void> _toggleFavorite(_Entry e) async {
@@ -427,7 +509,6 @@ class _AgendaPageState extends State<AgendaPage> {
           if (e.phone.isNotEmpty) Text('Telefone: ${e.phone}', style: const TextStyle(color: Colors.blueGrey)),
           if(e.acceptedHealthPlans.isNotEmpty) Text('Planos informados: ${e.acceptedHealthPlans.join(', ')}',style:const TextStyle(color:Colors.teal,fontSize:12)),
           if (e.acceptedHealthPlans.isNotEmpty) Text('Planos informados: ${e.acceptedHealthPlans.join(', ')}',style:const TextStyle(color:Colors.teal,fontSize:12)),
-          if (e.acceptedHealthPlans.isNotEmpty) Text('Planos informados: ${e.acceptedHealthPlans.join(', ')}',style:const TextStyle(color:Colors.teal,fontSize:12)),
           Text(e.place, style: const TextStyle(color: Colors.blueGrey)),
           const SizedBox(height: 8),
           Row(
@@ -457,10 +538,7 @@ class _AgendaPageState extends State<AgendaPage> {
                   child: const Text('Pendente'),
                 ),
                 TextButton(
-                  onPressed: () {
-                    setState(() => e.state = AppointmentState.completed);
-                    _save();
-                  },
+                  onPressed: () => _complete(e),
                   child: const Text('Realizada'),
                 ),
                 TextButton(

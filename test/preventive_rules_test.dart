@@ -195,6 +195,41 @@ void main(){
     expect(PreventiveRules.generate(p).any((r) => r.id == 'prostate_shared'), isFalse);
   });
 
+  test('histórico familiar gera avaliação urológica no ano em que completa 45 anos', () {
+    final now = DateTime.now();
+    final p = PreventiveProfile(
+      birthDate: DateTime(now.year - 44, 12, 31),
+      sex: 'Masculino',
+      hasCervix: false,
+      hasProstate: true,
+      firstDegreeColorectalHistory: false,
+      firstDegreeProstateHistory: true,
+      firstDegreeBreastOvarianHistory: false,
+      highRiskSkin: false,
+    );
+    final records = PreventiveRules.generate(p);
+    final prostate = records.where((r) => r.id.startsWith('prostate_shared')).toList();
+    expect(prostate, hasLength(1));
+    expect(prostate.single.year, now.year + 1);
+    expect(prostate.single.specialty, 'Urologia');
+  });
+
+  test('horizonte preventivo padrão alcança vinte anos', () {
+    final now = DateTime.now();
+    final p = PreventiveProfile(
+      birthDate: DateTime(now.year - 40, 1, 1),
+      sex: 'Não informado',
+      hasCervix: false,
+      hasProstate: false,
+      firstDegreeColorectalHistory: false,
+      firstDegreeProstateHistory: false,
+      firstDegreeBreastOvarianHistory: false,
+      highRiskSkin: false,
+    );
+    final records = PreventiveRules.generate(p);
+    expect(records.any((r) => r.year >= now.year + 15), isTrue);
+  });
+
   test('perfil masculino legado sem campo hasProstate recupera presença prostática', () {
     final legacy = <String, dynamic>{
       'birthDate': DateTime(1970, 1, 1).toIso8601String(),

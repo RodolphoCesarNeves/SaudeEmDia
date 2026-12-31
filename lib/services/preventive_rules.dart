@@ -4,7 +4,7 @@ import '../domain/preventive_record.dart';
 /// Regras informativas baseadas em diretrizes brasileiras. Não substituem
 /// avaliação individual nem transformam exames de check-up em obrigação.
 class PreventiveRules {
-  static List<PreventiveRecord> generate(PreventiveProfile profile,{int yearsAhead=10}) {
+  static List<PreventiveRecord> generate(PreventiveProfile profile,{int yearsAhead=20}) {
     final now=DateTime.now(); final out=<PreventiveRecord>[];
     for(var year=now.year;year<=now.year+yearsAhead;year++){
       final referenceDate = DateTime(year, now.month, now.day);
@@ -93,7 +93,7 @@ class PreventiveRules {
       }
       // Uma única orientação para decisão compartilhada; não criar PSA/toque anual automático.
       final prostateAgeThreshold = profile.firstDegreeProstateHistory ? 45 : 50;
-      if(profile.hasProstate && age>=prostateAgeThreshold && year==now.year) {
+      if(profile.hasProstate && age>=prostateAgeThreshold && (year==now.year || age==prostateAgeThreshold)) {
         add('prostate_shared','Consulta com urologista — avaliar risco de câncer de próstata','Consulta',
           'A partir de '+prostateAgeThreshold.toString()+' anos, converse com urologista sobre histórico familiar, sintomas, benefícios e riscos da detecção precoce. O Ministério da Saúde não recomenda rastreamento populacional indiscriminado. PSA (antígeno prostático específico) e toque retal não são exames obrigatórios ou anuais: só devem ser considerados após decisão compartilhada e avaliação clínica. Se houver sintomas urinários, procure avaliação sem aguardar idade de rastreamento.',
           'Ministério da Saúde / INCA — PCDT Adenocarcinoma de Próstata e orientação de detecção precoce.',

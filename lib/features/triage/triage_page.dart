@@ -106,8 +106,32 @@ class _TriagePageState extends State<TriagePage> {
     return result;
   }
 
+  Future<void> _clearAll() async {
+    symptoms.clear();
+    medication.clear();
+    evolution.clear();
+    pain.text = '0';
+    examText.clear();
+    if (photoPath != null) {
+      try { await File(photoPath!).delete(); } catch (_) {}
+    }
+    if (!mounted) return;
+    setState(() {
+      examType = 'Outro';
+      pdfPath = null;
+      pdfName = null;
+      photoPath = null;
+      fever = false;
+      anonymize = true;
+      allowExternal = false;
+      result = null;
+      error = null;
+      loading = false;
+    });
+  }
+
   Future<void> _analyze() async {
-    final hasText = symptoms.text.trim().isNotEmpty || examText.text.trim().isNotEmpty;
+    final hasText = symptoms.text.trim().isNotEmpty || examText.text.trim().isNotEmpty || photoPath != null;
     final canUsePhoto = photoPath != null && allowExternal && !anonymize;
     if (!hasText && !canUsePhoto) {
       setState(() => error =
@@ -294,6 +318,14 @@ class _TriagePageState extends State<TriagePage> {
           const Text('O assistente não fornece dose, quantidade, horário ou duração de tratamento. Consulte a bula e o profissional que acompanha o caso, especialmente em crianças, gestantes, idosos, alergias e alterações renais/hepáticas.'),
         ]),
         _section('5. Privacidade e envio', Icons.privacy_tip_outlined, [
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: loading ? null : _clearAll,
+              icon: const Icon(Icons.delete_sweep_outlined),
+              label: const Text('Limpar todos os dados'),
+            ),
+          ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             value: anonymize,
@@ -306,7 +338,7 @@ class _TriagePageState extends State<TriagePage> {
             value: allowExternal,
             onChanged: (value) => setState(() => allowExternal = value),
             title: const Text('Autorizo envio do conteúdo para provedores externos'),
-            subtitle: const Text('Sem esta autorização, somente o checklist local é executado. O uso da anonimização não substitui revisão manual do PDF ou da imagem.'),
+            subtitle: const Text('Sem autorização, os dados permanecem no aparelho e somente a triagem local básica é executada. A anonimização é independente do consentimento e não substitui revisão manual.'),
           ),
         ]),
         if (error != null) Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),

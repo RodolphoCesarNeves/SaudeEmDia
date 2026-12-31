@@ -42,7 +42,7 @@ class HealthPlanDirectory {
       'location': normalizedLocation,
       'professional': professional.trim(),
       'specialty': specialty.trim(),
-      'acceptedHealthPlans': acceptedHealthPlans,
+      'acceptedHealthPlans': acceptedHealthPlans.map((plan) => plan.trim()).where((plan) => plan.isNotEmpty).toSet().toList(),
       'updatedAt': DateTime.now().toIso8601String(),
       'source': 'Informado pelo usuário',
     });
