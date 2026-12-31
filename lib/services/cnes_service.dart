@@ -8,30 +8,27 @@ class CnesService {
   static const endpoint =
       'https://apidadosabertos.saude.gov.br/cnes/estabelecimentos';
   static const ibgeEndpoint =
-      'https://servicodados.ibge.gov.br/api/v1/localidades/municipios';
+      'https://servicodados.ibge.gov.br/api/v1/localidades/estados';
 
   Future<int> _municipalityCode(String city, String uf) async {
-    // A API de localidades documenta a listagem ordenada, mas não um filtro
-    // por "nome". Enviar esse parâmetro pode ser ignorado pelo servidor e
-    // induzir a aplicação a depender de um comportamento não contratado.
-    final uri = Uri.parse(ibgeEndpoint)
-        .replace(queryParameters: {'orderBy': 'nome'});
+    final normalizedUf = uf.trim().toUpperCase();
+    if (!RegExp(r'^[A-Z]{2}$').hasMatch(normalizedUf)) {
+      throw const FormatException('Informe uma UF válida com duas letras.');
+    }
+    final uri = Uri.parse('$ibgeEndpoint/$normalizedUf/municipios');
     final response = await http
         .get(uri, headers: {'accept': 'application/json'})
         .timeout(const Duration(seconds: 15));
     if (response.statusCode != 200) {
       throw Exception(
-        'Não foi possível localizar o código IBGE do município (HTTP ${response.statusCode}).',
+        'Não foi possível localizar o código IBGE do município (HTTP \${response.statusCode}).',
       );
     }
-
     final decoded = jsonDecode(response.body);
     if (decoded is! List) {
       throw const FormatException('Resposta inválida do serviço de localidades do IBGE.');
     }
-
     final normalizedCity = _normalize(city);
-    final normalizedUf = uf.trim().toUpperCase();
     for (final item in decoded) {
       if (item is! Map) continue;
       final row = Map<String, dynamic>.from(item);
@@ -49,7 +46,7 @@ class CnesService {
       final region = microUf ?? immediateUf;
       final state = region is Map
           ? (region['sigla'] ?? '').toString().toUpperCase()
-          : '';
+          : normalizedUf;
       if (_normalize((row['nome'] ?? '').toString()) == normalizedCity &&
           state == normalizedUf) {
         final id = int.tryParse((row['id'] ?? '').toString());

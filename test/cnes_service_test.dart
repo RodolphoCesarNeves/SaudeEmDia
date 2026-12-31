@@ -27,8 +27,8 @@ void main() {
         () async {
       final client = MockClient((request) async {
         if (request.url.host == 'servicodados.ibge.gov.br') {
-          expect(request.url.queryParameters['orderBy'], 'nome');
-          expect(request.url.queryParameters.containsKey('nome'), isFalse);
+          expect(request.url.path, '/api/v1/localidades/estados/PB/municipios');
+          expect(request.url.queryParameters, isEmpty);
           return http.Response(
             jsonEncode([
               municipality(name: 'Sumé', uf: 'PE', id: '2600001'),
@@ -67,6 +67,20 @@ void main() {
       expect(results, hasLength(1));
       expect(results.single.cnes, '123');
       expect(results.single.name, 'Hospital Municipal');
+    });
+
+    test('rejeita UF inválida antes de consultar os serviços', () async {
+      final client = MockClient((request) async {
+        fail('Nenhuma requisição deve ser enviada para uma UF inválida.');
+      });
+
+      await expectLater(
+        http.runWithClient(
+          () => CnesService().search(city: 'Sumé', uf: 'Paraíba'),
+          () => client,
+        ),
+        throwsA(isA<FormatException>()),
+      );
     });
 
     test('não aceita município com UF divergente', () async {
