@@ -8,6 +8,7 @@ import '../medications/medication_history_page.dart';
 import '../exams/exam_results_page.dart';
 import '../supplements/supplements_page.dart';
 import '../backup/backup_page.dart';
+import '../triage/triage_page.dart';
 
 class ShellPage extends StatefulWidget {
   const ShellPage({super.key});
@@ -36,6 +37,7 @@ class _ShellPageState extends State<ShellPage> {
     const MedicationHistoryPage(),
     const ExamResultsPage(),
     const SupplementsPage(),
+    const TriagePage(),
     BackupPage(onRestored: _onBackupRestored),
   ];
 
@@ -48,6 +50,7 @@ class _ShellPageState extends State<ShellPage> {
     (Icons.medication_outlined, 'Medicamentos'),
     (Icons.biotech_outlined, 'Exames'),
     (Icons.vaccines_outlined, 'Vitaminas'),
+    (Icons.health_and_safety_outlined, 'Triagem'),
     (Icons.backup_outlined, 'Backup'),
   ];
 

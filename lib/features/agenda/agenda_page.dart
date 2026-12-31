@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../services/appointment_notification_service.dart';
 import '../../services/doctor_specialty_favorites_store.dart';
+import '../../services/places_suggestion_service.dart';
+import '../../services/health_plan_directory.dart';
 
 enum AppointmentState { planned, completed, missed }
 
@@ -21,6 +23,7 @@ DateTime parseAppointmentDate(String value) {
 class _Entry {
   final String id;
   String name, type, place, doctor, specialty, whatsapp, phone;
+  List<String> acceptedHealthPlans;
   DateTime date;
   AppointmentState state;
 
@@ -33,40 +36,43 @@ class _Entry {
     required this.specialty,
     this.whatsapp = '',
     this.phone = '',
+    this.acceptedHealthPlans = const [],
     required this.date,
     required this.state,
   });
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'type': type,
-        'place': place,
-        'doctor': doctor,
-        'specialty': specialty,
-        'whatsapp': whatsapp,
-        'phone': phone,
-        'date': date.toIso8601String(),
-        'state': state.name,
-      };
+    'id': id,
+    'name': name,
+    'type': type,
+    'place': place,
+    'doctor': doctor,
+    'specialty': specialty,
+    'whatsapp': whatsapp,
+    'phone': phone,
+    'acceptedHealthPlans': acceptedHealthPlans,
+    'date': date.toIso8601String(),
+    'state': state.name,
+  };
 
-  factory _Entry.fromJson(Map<String, dynamic> j) => _Entry(
-        id: j['id'],
-        name: j['name'],
-        type: j['type'],
-        place: j['place'] ?? '',
-        doctor: j['doctor'] ?? '',
-        specialty: j['specialty'] ?? '',
-        whatsapp: j['whatsapp'] ?? '',
-        phone: j['phone'] ?? '',
-        date: parseAppointmentDate(j['date']),
-        state: AppointmentState.values.firstWhere(
-          (s) => s.name == j['state'],
-          orElse: () => AppointmentState.planned,
-        ),
-      );
+  factory _Entry.fromJson(Map<String, dynamic> json) => _Entry(
+    id: json['id'],
+    name: json['name'],
+    type: json['type'],
+    place: json['place'] ?? '',
+    doctor: json['doctor'] ?? '',
+    specialty: json['specialty'] ?? '',
+    whatsapp: json['whatsapp'] ?? '',
+    phone: json['phone'] ?? '',
+    acceptedHealthPlans: (json['acceptedHealthPlans'] as List?)
+        ?.whereType<String>().toList() ?? const [],
+    date: parseAppointmentDate(json['date']),
+    state: AppointmentState.values.firstWhere(
+      (value) => value.name == json['state'],
+      orElse: () => AppointmentState.planned,
+    ),
+  );
 }
-
 class AgendaPage extends StatefulWidget {
   const AgendaPage({super.key});
   @override
@@ -168,10 +174,14 @@ class _AgendaPageState extends State<AgendaPage> {
     final whatsapp = TextEditingController(text: entry?.whatsapp ?? '');
     final phone = TextEditingController(text: entry?.phone ?? '');
     var specialty = entry?.specialty ?? '';
+    final acceptedPlans = (entry?.acceptedHealthPlans ?? const <String>[]).toSet();
     var type = entry?.type ?? 'Consulta';
     final initial = entry?.date ?? DateTime.now().add(const Duration(days: 1));
     var date = DateTime(initial.year, initial.month, initial.day);
     var time = TimeOfDay.fromDateTime(initial);
+    var placeSuggestions=<PlaceSuggestion>[];
+    var placeSearchGeneration=0;
+    Future<void> searchPlaces(String value, void Function(void Function()) setD) async { final generation=++placeSearchGeneration; if(value.trim().length<3){setD(()=>placeSuggestions=[]);return;} try {final found=await PlacesSuggestionService().suggest(value);if(generation==placeSearchGeneration)setD(()=>placeSuggestions=found);} catch (_) {if(generation==placeSearchGeneration)setD(()=>placeSuggestions=[]);} }
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -198,8 +208,26 @@ class _AgendaPageState extends State<AgendaPage> {
                 ),
                 TextField(
                   controller: place,
-                  decoration: const InputDecoration(labelText: 'Local / laboratório'),
+                  decoration: const InputDecoration(labelText: 'Local / laboratório',prefixIcon:Icon(Icons.place_outlined)),
+                  onChanged: (value) => searchPlaces(value,setD),
                 ),
+                if(placeSuggestions.isNotEmpty) Container(
+                  constraints:const BoxConstraints(maxHeight:170),
+                  child:ListView.builder(shrinkWrap:true,itemCount:placeSuggestions.length,itemBuilder:(context,index){
+                    final item=placeSuggestions[index];
+                    return ListTile(dense:true,leading:const Icon(Icons.location_on_outlined),
+                      title:Text(item.name.isEmpty?item.displayName.split(',').first:item.name,maxLines:1,overflow:TextOverflow.ellipsis),
+                      subtitle:Text(item.displayName,maxLines:2,overflow:TextOverflow.ellipsis),
+                      onTap:(){place.text=item.displayName;setD(()=>placeSuggestions=[]);});
+                  }),
+                ),
+                const Align(alignment:Alignment.centerLeft,child:Text('Planos de saúde aceitos (opcional)',style:TextStyle(fontWeight:FontWeight.w600))),
+                ...['Unimed','Bradesco Saúde','SulAmérica','Amil','Hapvida','NotreDame Intermédica','CASSI','GEAP','Particular / sem convênio'].map((plan)=>CheckboxListTile(
+                  contentPadding:EdgeInsets.zero,dense:true,title:Text(plan),
+                  value:acceptedPlans.contains(plan),
+                  onChanged:(value)=>setD(()=>value==true?acceptedPlans.add(plan):acceptedPlans.remove(plan)),
+                )),
+                const Text('Confirme a cobertura com o consultório e a operadora.',style:TextStyle(fontSize:11,color:Colors.blueGrey)),
                 TextField(
                   controller: whatsapp,
                   keyboardType: TextInputType.phone,
@@ -273,6 +301,7 @@ class _AgendaPageState extends State<AgendaPage> {
           specialty: specialty.trim(),
           whatsapp: whatsapp.text.trim(),
           phone: phone.text.trim(),
+          acceptedHealthPlans: acceptedPlans.toList(),
           date: DateTime(date.year, date.month, date.day, time.hour, time.minute),
           state: AppointmentState.planned,
         ));
@@ -285,8 +314,10 @@ class _AgendaPageState extends State<AgendaPage> {
           ..specialty = specialty.trim()
           ..whatsapp = whatsapp.text.trim()
           ..phone = phone.text.trim()
+          ..acceptedHealthPlans = acceptedPlans.toList()
           ..date = DateTime(date.year, date.month, date.day, time.hour, time.minute);
       }
+      await HealthPlanDirectory().saveEntry(name:name.text,location:place.text,acceptedHealthPlans:acceptedPlans.toList(),professional:doctor.text,specialty:specialty);
       await _save();
     }
   }
@@ -394,6 +425,9 @@ class _AgendaPageState extends State<AgendaPage> {
           if (e.specialty.isNotEmpty) Text('Especialidade: ${e.specialty}', style: const TextStyle(color: Colors.blueGrey)),
           if (e.whatsapp.isNotEmpty) Text('WhatsApp: ${e.whatsapp}', style: const TextStyle(color: Colors.blueGrey)),
           if (e.phone.isNotEmpty) Text('Telefone: ${e.phone}', style: const TextStyle(color: Colors.blueGrey)),
+          if(e.acceptedHealthPlans.isNotEmpty) Text('Planos informados: ${e.acceptedHealthPlans.join(', ')}',style:const TextStyle(color:Colors.teal,fontSize:12)),
+          if (e.acceptedHealthPlans.isNotEmpty) Text('Planos informados: ${e.acceptedHealthPlans.join(', ')}',style:const TextStyle(color:Colors.teal,fontSize:12)),
+          if (e.acceptedHealthPlans.isNotEmpty) Text('Planos informados: ${e.acceptedHealthPlans.join(', ')}',style:const TextStyle(color:Colors.teal,fontSize:12)),
           Text(e.place, style: const TextStyle(color: Colors.blueGrey)),
           const SizedBox(height: 8),
           Row(
