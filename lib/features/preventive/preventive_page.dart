@@ -128,13 +128,13 @@ class _PreventivePageState extends State<PreventivePage> {
     if (unit == 'dias') return date.add(Duration(days: interval));
     if (unit == 'anos') {
       final year = date.year + interval;
-      final day = date.day.clamp(1, DateTime(year, date.month + 1, 0).day);
+      final day = date.day.clamp(1, DateTime(year, date.month + 1, 0).day).toInt();
       return DateTime(year, date.month, day, date.hour, date.minute);
     }
     final monthIndex = date.year * 12 + date.month - 1 + interval;
     final year = monthIndex ~/ 12;
     final month = monthIndex % 12 + 1;
-    final day = date.day.clamp(1, DateTime(year, month + 1, 0).day);
+    final day = date.day.clamp(1, DateTime(year, month + 1, 0).day).toInt();
     return DateTime(year, month, day, date.hour, date.minute);
   }
 
