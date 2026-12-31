@@ -21,7 +21,7 @@ class CnesService {
         .timeout(const Duration(seconds: 15));
     if (response.statusCode != 200) {
       throw Exception(
-        'Não foi possível localizar o código IBGE do município (HTTP \${response.statusCode}).',
+        'Não foi possível localizar o código IBGE do município (HTTP ${response.statusCode}).',
       );
     }
     final decoded = jsonDecode(response.body);
