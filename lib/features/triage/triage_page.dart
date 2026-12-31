@@ -4,7 +4,6 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../services/triage/triage_provider.dart';
 
@@ -131,11 +130,10 @@ class _TriagePageState extends State<TriagePage> {
   }
 
   Future<void> _analyze() async {
-    final hasText = symptoms.text.trim().isNotEmpty || examText.text.trim().isNotEmpty || photoPath != null;
-    final canUsePhoto = photoPath != null && allowExternal && !anonymize;
-    if (!hasText && !canUsePhoto) {
+    final hasText = symptoms.text.trim().isNotEmpty || examText.text.trim().isNotEmpty;
+    if (!hasText) {
       setState(() => error =
-          'Informe sintomas ou texto revisado do laudo. A foto só pode ser enviada após consentimento e desativação da anonimização automática.');
+          'Informe sintomas ou texto revisado do laudo. As fotos permanecem no aparelho e não são enviadas ao backend nesta versão.');
       return;
     }
 
@@ -144,14 +142,6 @@ class _TriagePageState extends State<TriagePage> {
       error = null;
       result = null;
     });
-
-    final preferences = await SharedPreferences.getInstance();
-    final geminiKey = allowExternal
-        ? (preferences.getString('triage_gemini_api_key') ?? '')
-        : '';
-    final hfToken = allowExternal
-        ? (preferences.getString('triage_huggingface_token') ?? '')
-        : '';
 
     final report = anonymize ? _anonymizeText(examText.text) : examText.text;
     final safeMedicationQuestion =
@@ -162,7 +152,7 @@ class _TriagePageState extends State<TriagePage> {
       symptoms: anonymize ? _anonymizeText(symptoms.text) : symptoms.text,
       examType: examType,
       examText: report,
-      imagePath: canUsePhoto ? photoPath : null,
+      imagePath: null,
       medicationQuestion: safeMedicationQuestion.trim(),
       evolutionHours: int.tryParse(evolution.text) ?? 0,
       painScore: int.tryParse(pain.text) ?? 0,
@@ -170,11 +160,8 @@ class _TriagePageState extends State<TriagePage> {
     );
 
     final providers = <TriageProvider>[];
-    if (allowExternal && geminiKey.isNotEmpty) {
-      providers.add(GeminiTriageProvider(apiKey: geminiKey));
-    }
-    if (allowExternal && hfToken.isNotEmpty) {
-      providers.add(HuggingFaceTriageProvider(token: hfToken));
+    if (allowExternal) {
+      providers.add(BackendTriageProvider());
     }
 
     final service = TriageService(
@@ -338,7 +325,7 @@ class _TriagePageState extends State<TriagePage> {
             value: allowExternal,
             onChanged: (value) => setState(() => allowExternal = value),
             title: const Text('Autorizo envio do conteúdo para provedores externos'),
-            subtitle: const Text('Sem autorização, os dados permanecem no aparelho e somente a triagem local básica é executada. A anonimização é independente do consentimento e não substitui revisão manual.'),
+            subtitle: const Text('Sem autorização, os dados permanecem no aparelho e somente a triagem local básica é executada. Com autorização, somente texto e contexto revisados são enviados ao backend protegido; as credenciais Gemini e Hugging Face nunca ficam no aplicativo. A anonimização é independente do consentimento e não substitui revisão manual.'),
           ),
         ]),
         if (error != null) Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),

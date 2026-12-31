@@ -1,7 +1,40 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:saude_em_dia/services/triage/triage_provider.dart';
 
 void main() {
+
+  test('backend provider parses the server-selected AI provider and triage result', () async {
+    final client = MockClient((request) async {
+      expect(request.url.path, '/v1/triage');
+      expect(request.headers['content-type'], contains('application/json'));
+      expect(request.body, contains('tosse leve'));
+      return http.Response(
+        '{"provider":"huggingface","result":{"resumo_simples":"Resposta informativa","exames_analise":{"tipo_exame":"","achados_alterados":[],"observacoes":""},"imagem_analise":{"caracteristicas_visuais":[],"qualidade_foto_suficiente":false},"hipoteses_diferenciais":[],"sinais_de_alerta_urgencia":[],"especialidade_recomendada":"","aviso_legal":"Não é diagnóstico."}}',
+        200,
+        headers: {'content-type': 'application/json'},
+      );
+    });
+    final provider = BackendTriageProvider(client: client);
+    final response = await provider.analyze(const TriageRequest(symptoms: 'tosse leve'));
+
+    expect(response.provider, 'huggingface');
+    expect(response.json['resumo_simples'], 'Resposta informativa');
+    client.close();
+  });
+
+  test('backend provider rejects server errors without exposing credentials', () async {
+    final client = MockClient((_) async => http.Response('{"error":"all_providers_unavailable"}', 502));
+    final provider = BackendTriageProvider(client: client);
+
+    expect(
+      () => provider.analyze(const TriageRequest(symptoms: 'tosse leve')),
+      throwsA(isA<TriageProviderException>()),
+    );
+    client.close();
+  });
+
   test('local fallback flags emergency wording without inventing a diagnosis', () {
     final service = TriageService(providers: const []);
     return service.analyze(const TriageRequest(
