@@ -283,7 +283,7 @@ class _AgendaPageState extends State<AgendaPage> {
                   title: const Text('Repetir compromisso'),
                   subtitle: const Text('Criar o próximo compromisso quando este for marcado como realizado.'),
                   value: repeatInterval > 0,
-                  onChanged: (enabled) => setD(() => repeatInterval = enabled ? (int.tryParse(repeatController.text) ?? 1).clamp(1, 999) : 0),
+                  onChanged: (enabled) => setD(() => repeatInterval = enabled ? (int.tryParse(repeatController.text) ?? 1).clamp(1, 999).toInt() : 0),
                 ),
                 if (repeatInterval > 0)
                   Row(children: [
@@ -291,7 +291,7 @@ class _AgendaPageState extends State<AgendaPage> {
                       controller: repeatController,
                       keyboardType: TextInputType.number,
                       decoration: const InputDecoration(labelText: 'A cada'),
-                      onChanged: (v) => setD(() => repeatInterval = (int.tryParse(v) ?? 1).clamp(1, 999)),
+                      onChanged: (v) => setD(() => repeatInterval = (int.tryParse(v) ?? 1).clamp(1, 999).toInt()),
                     )),
                     const SizedBox(width: 12),
                     Expanded(child: DropdownButtonFormField<String>(
