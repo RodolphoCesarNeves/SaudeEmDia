@@ -156,7 +156,6 @@ void main(){
     final restored=PreventiveProfile.fromJson(profile.toJson());
     expect(restored.mentalHealthConditions,['Depressão']);
   });
-}
 
   test('próstata gera uma única orientação de decisão compartilhada a partir dos 50 anos', () {
     final now = DateTime.now();
@@ -194,7 +193,8 @@ void main(){
       firstDegreeBreastOvarianHistory: false, highRiskSkin: false,
     );
     expect(PreventiveRules.generate(p).any((r) => r.id == 'prostate_shared'), isFalse);
-  
+  });
+
   test('perfil masculino legado sem campo hasProstate recupera presença prostática', () {
     final legacy = <String, dynamic>{
       'birthDate': DateTime(1970, 1, 1).toIso8601String(),
@@ -204,3 +204,4 @@ void main(){
     expect(profile.hasProstate, isTrue);
   });
 });
+}
