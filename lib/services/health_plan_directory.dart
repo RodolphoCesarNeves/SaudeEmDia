@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Directory local de planos informados pelo usuário em cadastros de
-/// profissionais/clínicas. Não representa uma base oficial de cobertura.
+/// Directory local de planos informados pelo usuário. Não representa uma base
+/// oficial de cobertura ou confirmação de credenciamento.
 class HealthPlanDirectory {
   static const _key = 'health_plan_directory_v1';
 
@@ -13,10 +13,8 @@ class HealthPlanDirectory {
     try {
       final decoded = jsonDecode(raw);
       if (decoded is! List) return [];
-      return decoded
-          .whereType<Map>()
-          .map((item) => Map<String, dynamic>.from(item))
-          .toList();
+      return decoded.whereType<Map>()
+          .map((item) => Map<String, dynamic>.from(item)).toList();
     } catch (_) {
       return [];
     }
@@ -31,18 +29,30 @@ class HealthPlanDirectory {
   }) async {
     final normalizedName = name.trim();
     final normalizedLocation = location.trim();
-    if (normalizedName.isEmpty || normalizedLocation.isEmpty) return;
+    final normalizedProfessional = professional.trim();
+    if (normalizedName.isEmpty && normalizedProfessional.isEmpty) return;
+
     final entries = await loadEntries();
-    final key = '${normalizedName.toLowerCase()}|${normalizedLocation.toLowerCase()}';
-    entries.removeWhere((entry) =>
-        '${(entry['name'] ?? '').toString().toLowerCase()}|${(entry['location'] ?? '').toString().toLowerCase()}' == key);
+    final identity = normalizedProfessional.isNotEmpty
+        ? normalizedProfessional.toLowerCase()
+        : normalizedName.toLowerCase();
+    final key = '$identity|${normalizedLocation.toLowerCase()}';
+    entries.removeWhere((entry) {
+      final existingProfessional = (entry['professional'] ?? '').toString().trim().toLowerCase();
+      final existingName = (entry['name'] ?? '').toString().trim().toLowerCase();
+      final existingIdentity = existingProfessional.isNotEmpty ? existingProfessional : existingName;
+      final existingLocation = (entry['location'] ?? '').toString().trim().toLowerCase();
+      return '$existingIdentity|$existingLocation' == key;
+    });
+
     entries.add({
       'id': key,
       'name': normalizedName,
       'location': normalizedLocation,
-      'professional': professional.trim(),
+      'professional': normalizedProfessional,
       'specialty': specialty.trim(),
-      'acceptedHealthPlans': acceptedHealthPlans.map((plan) => plan.trim()).where((plan) => plan.isNotEmpty).toSet().toList(),
+      'acceptedHealthPlans': acceptedHealthPlans.map((plan) => plan.trim())
+          .where((plan) => plan.isNotEmpty).toSet().toList(),
       'updatedAt': DateTime.now().toIso8601String(),
       'source': 'Informado pelo usuário',
     });
