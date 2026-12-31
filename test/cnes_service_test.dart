@@ -135,5 +135,25 @@ void main() {
         throwsA(isA<FormatException>()),
       );
     });
+
+    test('inclui o status HTTP real quando o IBGE está indisponível', () async {
+      final client = MockClient(
+        (request) async => http.Response('Service unavailable', 503),
+      );
+
+      await expectLater(
+        http.runWithClient(
+          () => CnesService().search(city: 'Sumé', uf: 'PB'),
+          () => client,
+        ),
+        throwsA(
+          predicate(
+            (error) =>
+                error.toString().contains('HTTP 503') &&
+                !error.toString().contains(r'${response.statusCode}'),
+          ),
+        ),
+      );
+    });
   });
 }
