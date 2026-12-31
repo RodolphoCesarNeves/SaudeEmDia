@@ -93,7 +93,7 @@ class PreventiveProfile {
   };
   factory PreventiveProfile.fromJson(Map<String,dynamic> json) => PreventiveProfile(
     birthDate: DateTime.parse(json['birthDate'] as String), sex: json['sex'] as String? ?? 'Não informado',
-    hasCervix: json['hasCervix'] as bool? ?? false, hasProstate: json['hasProstate'] as bool? ?? false,
+    hasCervix: json['hasCervix'] as bool? ?? false, hasProstate: json['hasProstate'] as bool? ?? (json['sex'] == 'Masculino'),
     firstDegreeColorectalHistory: json['firstDegreeColorectalHistory'] as bool? ?? false,
     firstDegreeProstateHistory: json['firstDegreeProstateHistory'] as bool? ?? false,
     firstDegreeBreastOvarianHistory: json['firstDegreeBreastOvarianHistory'] as bool? ?? false,
