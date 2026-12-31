@@ -23,6 +23,7 @@ class _ProvidersPageState extends State<ProvidersPage> {
   String? error;
   List<HealthProvider> results = [];
   Set<String> favoriteIds = {};
+  String selectedPlan = 'Todos os planos';
 
   Future<void> search() async {
     setState(() { loading = true; error = null; });
@@ -88,7 +89,7 @@ class _ProvidersPageState extends State<ProvidersPage> {
     builder: (context, snapshot) {
       final entries = snapshot.data ?? const <Map<String, dynamic>>[];
       final providerQuery = providerFilter.text.trim().toLowerCase();
-      final planQuery = planFilter.text.trim().toLowerCase();
+      final planQuery = selectedPlan == 'Todos os planos' ? '' : selectedPlan.toLowerCase();
       final filtered = entries.where((entry) {
         final name = (entry['name'] ?? '').toString().toLowerCase();
         final professional = (entry['professional'] ?? '').toString().toLowerCase();
@@ -124,13 +125,28 @@ class _ProvidersPageState extends State<ProvidersPage> {
                 onChanged: (_) => setState(() {}),
               ),
               const SizedBox(height: 8),
-              TextField(
-                controller: planFilter,
+              DropdownButtonFormField<String>(
+                value: selectedPlan,
+                isExpanded: true,
                 decoration: const InputDecoration(
                   labelText: 'Plano de saúde aceito',
                   prefixIcon: Icon(Icons.health_and_safety_outlined),
                 ),
-                onChanged: (_) => setState(() {}),
+                items: const [
+                  'Todos os planos', 'Unimed', 'Bradesco Saúde', 'SulAmérica',
+                  'Amil', 'Hapvida', 'NotreDame Intermédica', 'CASSI',
+                  'GEAP', 'Particular / sem convênio',
+                ].map((plan) => DropdownMenuItem(value: plan, child: Text(plan))).toList(),
+                onChanged: (value) => setState(() => selectedPlan = value ?? 'Todos os planos'),
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () => setState(() {}),
+                  icon: const Icon(Icons.manage_search),
+                  label: const Text('Buscar nos meus cadastros locais'),
+                ),
               ),
               const SizedBox(height: 8),
               if (snapshot.connectionState == ConnectionState.waiting)
@@ -168,7 +184,7 @@ class _ProvidersPageState extends State<ProvidersPage> {
       ),
       const SizedBox(height: 6),
       const Text(
-        'Consulte os profissionais, clínicas e planos que você registrou na Agenda e na Prevenção. '
+        'Busque nos cadastros locais salvos na Agenda e na Prevenção ou consulte o cadastro externo do CFM. '
         'Toque na estrela para guardar um estabelecimento nos favoritos.',
         style: TextStyle(color: Colors.blueGrey),
       ),
@@ -210,7 +226,7 @@ class _ProvidersPageState extends State<ProvidersPage> {
         child: OutlinedButton.icon(
           onPressed: () => _openDirectory('https://crmvirtual.cfm.org.br/BR/servico/pesquisa-por-medicos'),
           icon: const Icon(Icons.medical_information_outlined),
-          label: const Text('Pesquisar profissionais de saúde'),
+          label: const Text('Consultar profissionais no site do CFM'),
         ),
       ),
       const SizedBox(height: 12),
