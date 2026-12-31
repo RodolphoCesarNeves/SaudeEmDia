@@ -108,7 +108,7 @@ class _ProvidersPageState extends State<ProvidersPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Profissionais, clínicas e planos cadastrados',
+              const Text('Cadastros alimentados pela Agenda e Prevenção',
                   style: TextStyle(fontWeight: FontWeight.bold)),
               const Text(
                 'Dados informados pelo usuário. A aceitação precisa ser confirmada com a operadora e o estabelecimento.',
@@ -168,7 +168,7 @@ class _ProvidersPageState extends State<ProvidersPage> {
       ),
       const SizedBox(height: 6),
       const Text(
-        'Pesquise unidades cadastradas no CNES por nome, cidade e estado. '
+        'Consulte os profissionais, clínicas e planos que você registrou na Agenda e na Prevenção. '
         'Toque na estrela para guardar um estabelecimento nos favoritos.',
         style: TextStyle(color: Colors.blueGrey),
       ),
@@ -205,57 +205,15 @@ class _ProvidersPageState extends State<ProvidersPage> {
         ),
       ),
       const SizedBox(height: 12),
-      Card(
-        margin: const EdgeInsets.only(bottom: 12),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Row(children: [
-                Icon(Icons.medical_information_outlined),
-                SizedBox(width: 8),
-                Expanded(child: Text('Pesquisar médicos e profissionais',
-                    style: TextStyle(fontWeight: FontWeight.bold))),
-              ]),
-              const SizedBox(height: 6),
-              const Text(
-                'Além das unidades do CNES, consulte bases que permitem localizar profissionais pelo nome, município ou especialidade.',
-                style: TextStyle(fontSize: 12, color: Colors.blueGrey),
-              ),
-              const SizedBox(height: 10),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  onPressed: () => _openDirectory('https://degerts.unasus.gov.br/cadastro-nacional-de-especialistas'),
-                  icon: const Icon(Icons.verified_outlined),
-                  label: const Text('Cadastro Nacional de Especialistas (MS)'),
-                ),
-              ),
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: () => _openDirectory('https://crmvirtual.cfm.org.br/BR/servico/pesquisa-por-medicos'),
-                  icon: const Icon(Icons.badge_outlined),
-                  label: const Text('Validar médico no CFM'),
-                ),
-              ),
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: () => _openDirectory('https://td.med.br/'),
-                  icon: const Icon(Icons.search),
-                  label: const Text('Diretório de profissionais TD.med'),
-                ),
-              ),
-              const Text(
-                'O CFM confirma registro e situação profissional. O CNE reúne dados de especialidades e atuação. O TD.med é um diretório independente baseado em fontes públicas; confirme os dados nas fontes oficiais.',
-                style: TextStyle(fontSize: 11, color: Colors.blueGrey),
-              ),
-            ],
-          ),
+      SizedBox(
+        height: 50,
+        child: OutlinedButton.icon(
+          onPressed: () => _openDirectory('https://crmvirtual.cfm.org.br/BR/servico/pesquisa-por-medicos'),
+          icon: const Icon(Icons.medical_information_outlined),
+          label: const Text('Pesquisar profissionais de saúde'),
         ),
       ),
+      const SizedBox(height: 12),
       const _Notice(),
       if (loading) const Padding(
         padding: EdgeInsets.all(24),
@@ -328,7 +286,7 @@ class _Notice extends StatelessWidget {
     padding: const EdgeInsets.all(13),
     decoration: BoxDecoration(color: const Color(0xFFE8F3F3), borderRadius: BorderRadius.circular(14)),
     child: const Text(
-      'A pesquisa acima lista estabelecimentos do CNES. Para localizar médicos, use os diretórios externos desta tela. A presença de um profissional não confirma agenda, convênio aceito ou disponibilidade; confirme diretamente com o consultório e a operadora.',
+      'Os registros locais são alimentados pela Agenda e pela Prevenção. A pesquisa de estabelecimentos consulta o CNES; a pesquisa de profissionais abre o serviço público do CFM. Confirme diretamente com o consultório a disponibilidade e a cobertura do plano.',
       style: TextStyle(fontSize: 12),
     ),
   );
