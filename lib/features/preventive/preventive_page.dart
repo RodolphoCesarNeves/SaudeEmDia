@@ -142,11 +142,12 @@ class _PreventivePageState extends State<PreventivePage> {
     final i=records.indexWhere((x)=>x.id==r.id);if(i<0)return;
     records[i]=r.copyWith(status:s);
     if(s==PreventiveStatus.completed && r.repeatInterval>0) {
-      final exists=records.any((item)=>item.id=='${r.id}_next' && item.dueDate.isAfter(r.dueDate));
+      final nextDate=_nextRecurrence(r.dueDate,r.repeatInterval,r.repeatUnit);
+      final nextId='${r.id}_next_${nextDate.year}_${nextDate.month}_${nextDate.day}';
+      final exists=records.any((item)=>item.id==nextId);
       if(!exists) {
-        final nextDate=_nextRecurrence(r.dueDate,r.repeatInterval,r.repeatUnit);
         records.add(PreventiveRecord(
-          id:'${r.id}_${nextDate.millisecondsSinceEpoch}',
+          id:nextId,
           title:r.title, category:r.category, guidance:r.guidance,
           source:r.source, year:nextDate.year, dueDate:nextDate,
           location:r.location, professional:r.professional,
