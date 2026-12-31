@@ -13,6 +13,8 @@ class PreventiveRecord {
   final String specialty;
   final List<String> acceptedHealthPlans;
   final bool generated;
+  final int repeatInterval;
+  final String repeatUnit;
   final PreventiveStatus status;
 
   const PreventiveRecord({
@@ -28,6 +30,8 @@ class PreventiveRecord {
     this.specialty = '',
     this.acceptedHealthPlans = const [],
     this.generated = true,
+    this.repeatInterval = 0,
+    this.repeatUnit = 'meses',
     this.status = PreventiveStatus.pending,
   });
 
@@ -41,6 +45,8 @@ class PreventiveRecord {
     String? specialty,
     List<String>? acceptedHealthPlans,
     PreventiveStatus? status,
+    int? repeatInterval,
+    String? repeatUnit,
   }) => PreventiveRecord(
     id: id,
     title: title ?? this.title,
@@ -54,6 +60,8 @@ class PreventiveRecord {
     specialty: specialty ?? this.specialty,
     acceptedHealthPlans: acceptedHealthPlans ?? this.acceptedHealthPlans,
     generated: generated,
+    repeatInterval: repeatInterval ?? this.repeatInterval,
+    repeatUnit: repeatUnit ?? this.repeatUnit,
     status: status ?? this.status,
   );
 
@@ -70,6 +78,8 @@ class PreventiveRecord {
     'specialty': specialty,
     'acceptedHealthPlans': acceptedHealthPlans,
     'generated': generated,
+    'repeatInterval': repeatInterval,
+    'repeatUnit': repeatUnit,
     'status': status.name,
   };
 
@@ -92,6 +102,8 @@ class PreventiveRecord {
                 .toList() ??
             const [],
         generated: json['generated'] as bool? ?? true,
+        repeatInterval: (json['repeatInterval'] as num?)?.toInt() ?? 0,
+        repeatUnit: json['repeatUnit'] as String? ?? 'meses',
         status: PreventiveStatus.values.firstWhere(
           (status) => status.name == json['status'],
           orElse: () => PreventiveStatus.pending,
