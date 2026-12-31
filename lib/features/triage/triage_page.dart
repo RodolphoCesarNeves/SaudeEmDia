@@ -59,7 +59,7 @@ class _TriagePageState extends State<TriagePage> {
       type: FileType.custom,
       allowedExtensions: const ['pdf'],
     );
-    if (selected == null || selected.isEmpty || selected.first.path == null) return;
+    if (selected == null || selected.isEmpty) return;
     setState(() {
       pdfPath = selected.first.path;
       pdfName = selected.first.name;
