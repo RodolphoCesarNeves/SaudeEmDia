@@ -509,7 +509,6 @@ class _AgendaPageState extends State<AgendaPage> {
           if (e.phone.isNotEmpty) Text('Telefone: ${e.phone}', style: const TextStyle(color: Colors.blueGrey)),
           if(e.acceptedHealthPlans.isNotEmpty) Text('Planos informados: ${e.acceptedHealthPlans.join(', ')}',style:const TextStyle(color:Colors.teal,fontSize:12)),
           if (e.acceptedHealthPlans.isNotEmpty) Text('Planos informados: ${e.acceptedHealthPlans.join(', ')}',style:const TextStyle(color:Colors.teal,fontSize:12)),
-          if (e.acceptedHealthPlans.isNotEmpty) Text('Planos informados: ${e.acceptedHealthPlans.join(', ')}',style:const TextStyle(color:Colors.teal,fontSize:12)),
           Text(e.place, style: const TextStyle(color: Colors.blueGrey)),
           const SizedBox(height: 8),
           Row(
