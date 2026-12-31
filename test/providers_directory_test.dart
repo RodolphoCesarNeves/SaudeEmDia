@@ -8,7 +8,8 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(home: Scaffold(body: ProvidersPage())),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
 
     expect(find.text('Encontrar atendimento'), findsOneWidget);
     expect(find.text('Cadastros alimentados pela Agenda e Prevenção'), findsOneWidget);
@@ -22,7 +23,7 @@ void main() {
       400,
       scrollable: find.byType(Scrollable).first,
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
     expect(find.text('Consultar profissionais no site do CFM'), findsOneWidget);
     expect(find.text('Cadastro Nacional de Especialistas (MS)'), findsNothing);
     expect(find.text('Validar médico no CFM'), findsNothing);
