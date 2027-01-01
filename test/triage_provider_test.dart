@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:saude_em_dia/services/triage/triage_models.dart';
 import 'package:saude_em_dia/services/triage/triage_provider.dart';
 
 void main() {
