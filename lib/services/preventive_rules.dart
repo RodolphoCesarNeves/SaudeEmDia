@@ -95,8 +95,9 @@ class PreventiveRules {
       final prostateAgeThreshold = profile.firstDegreeProstateHistory ? 45 : 50;
       // Agendar no ano civil em que a pessoa atinge a idade de referência,
       // mesmo quando o aniversário ainda ocorrerá mais adiante naquele ano.
-      if(profile.hasProstate && age>=prostateAgeThreshold ||
-          (profile.hasProstate && year==profile.birthDate.year+prostateAgeThreshold)) {
+      if(profile.hasProstate &&
+          ((year==now.year && age>=prostateAgeThreshold) ||
+           year==profile.birthDate.year+prostateAgeThreshold)) {
         add('prostate_shared','Consulta com urologista — avaliar risco de câncer de próstata','Consulta',
           'A partir de '+prostateAgeThreshold.toString()+' anos, converse com urologista sobre histórico familiar, sintomas, benefícios e riscos da detecção precoce. O Ministério da Saúde não recomenda rastreamento populacional indiscriminado. PSA (antígeno prostático específico) e toque retal não são exames obrigatórios ou anuais: só devem ser considerados após decisão compartilhada e avaliação clínica. Se houver sintomas urinários, procure avaliação sem aguardar idade de rastreamento.',
           'Ministério da Saúde / INCA — PCDT Adenocarcinoma de Próstata e orientação de detecção precoce.',
